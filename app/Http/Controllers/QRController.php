@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use PDF;
 
 class QRController extends Controller
 {
-    public function generateQrCode() 
+    public function generateQrCode($user_id) 
     {
-        $qr = base64_encode(QrCode::size(180)->generate('MECARD:ARCOX;NAME: '.Auth::user()->name.';ADDRESS:Xalapa Ver;TEL: 555-555-5555;EMAIL: '.Auth::user()->email.';'));
+        $user = User::where('id', $user_id)->first();
+        $qr = base64_encode(QrCode::size(180)->generate('MECARD:ARCOX;NAME: '.$user->name.';ADDRESS:Xalapa Ver;TEL: '.$user->phone.';EMAIL: '.$user->email.';'));
         $pdf = PDF::loadView('qrClient', compact('qr'));
         return $pdf->stream();
     }

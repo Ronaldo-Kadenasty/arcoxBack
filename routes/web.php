@@ -6,6 +6,9 @@ use App\Http\Livewire\Dashboard\Dashboard;
 use App\Http\Livewire\Products\AddProduct;
 use App\Http\Livewire\Products\EditProduct;
 use App\Http\Livewire\Products\Products;
+use App\Http\Livewire\Users\AddUser;
+use App\Http\Livewire\Users\EditUser;
+use App\Http\Livewire\Users\Users;  
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,10 +35,15 @@ Route::middleware([
     //     return view('dashboard');
     // })->name('dashboard');
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
+
+    Route::get('/users/{role}', Users::class)->name('users');
+    Route::get('/add-user/{role}', AddUser::class)->name('add-user');
+    Route::get('/edit-user/{role}/{user_id}', EditUser::class)->name('edit-user');
+
     Route::get('/products', Products::class)->name('products');
     Route::get('/add-product', AddProduct::class)->name('add-product');
     Route::get('/edit-product/{product_id}', EditProduct::class)->name('edit-product');
     Route::get('/categories', Categories::class)->name('categories');
 });
 
-Route::get('qrcode', [QRController::class, 'generateQrCode'])->name('generateQr');
+Route::get('qrcode/{user_id}', [QRController::class, 'generateQrCode'])->name('generateQr');

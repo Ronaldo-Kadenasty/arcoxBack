@@ -10,8 +10,7 @@ use Throwable;
 
 class EditProduct extends Component
 {
-    public $product;
-    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id;
+    public $product, $name, $description, $stock, $barcode, $net_cost, $price, $category_id;
 
     public function mount($product_id) { 
         $this->product = Product::where('id', $product_id)->first();

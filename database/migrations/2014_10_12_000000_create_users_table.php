@@ -17,9 +17,12 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->string('slug');
             $table->string('name');
-            $table->string('email')->unique();
+            $table->text('address')->nullable()->default(null);
+            $table->string('phone')->nullable()->default(null);
+            $table->string('business')->nullable()->default(null);
+            $table->string('email')->unique()->nullable()->default(null);
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable();
             $table->rememberToken();
             $table->foreignId('current_team_id')->nullable();
             $table->string('profile_photo_path', 2048)->nullable();
