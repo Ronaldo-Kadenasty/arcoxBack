@@ -30,6 +30,7 @@ class ProductFactory extends Factory
             'barcode' => $this->faker->unique(true)->numberBetween($min = 1, $max = 10000),
             'net_cost' => $this->faker->unique(true)->numberBetween($min = 50, $max = 100),
             'price' => $this->faker->unique(true)->numberBetween($min = 50, $max = 100),
+            'alerts' => 1,
             'category_id' => Category::all()->random()->id,
         ];
     }

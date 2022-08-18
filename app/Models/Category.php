@@ -14,11 +14,8 @@ class Category extends Model
         return 'slug';   
     }
 
-    protected $fillable = [
-        'name',
-        'slug',
-        'description',
-        'fixed_post_id'
+    protected $guarded = [
+        'id',
     ];
 
     // Relaciones uno a muchos

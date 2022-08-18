@@ -1,0 +1,247 @@
+<?php
+
+namespace App\Http\Livewire\Sales;
+
+use App\Models\Denomination;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleDetail;
+use App\Models\User;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Darryldecode\Cart\Facades\CartFacade as Cart;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redirect;
+use Throwable;
+
+class Sales extends Component
+{
+    use WithPagination;
+
+    public $search, $phone, $client;
+    public $total, $itemsQuantity, $efectivo, $change;
+    
+    protected $paginationTheme = 'bootstrap';
+
+    public function mount() {
+        $this->efectivo = 0;
+        $this->change = 0;    
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();    
+    }
+
+    public function updatingPhone($value) {
+        $this->client = User::with(['roles'])->whereHas('roles',function($query) {
+            $query->where('name','Client');
+        })->where( function($query) use($value){
+            if($value) {
+                $query->where('phone', $value);
+            }
+        })->first();
+    }
+
+    public function render()
+    {
+        $denominations = Denomination::orderBy('value', 'desc')->get();
+        $cart = Cart::getContent()->sortBy('name');
+        return view('livewire.sales.sales', compact('denominations', 'cart'));
+    }
+
+    public function ACash($value) {
+        $this->efectivo += ($value == 0) ? $this->total : $value;
+        $this->change = ($this->efectivo - $this->total);
+    }
+
+    protected $listener = [
+        'scan-code' => 'ScanCode',
+        'removeItem',
+        'clearCart',
+        'saveSale',
+    ];
+
+    public function ScanCode($barcode, $cant = 1) {
+        $product = Product::where('barcode', $barcode)->first();
+
+        if($product == null || empty($product)) {
+            $this->dispatchBrowserEvent('warning', 'El producto no esta registrado');
+        } else {
+            if($this->InCart($product->id)) {
+                $this->increaseQuantity($product->id);
+                return;
+            }
+
+            if($product->stock < 1) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+
+            Cart::add($product->id, $product->name, $product->price, $cant, $product->image);
+
+            $this->total = Cart::getTotal();
+
+            $this->dispatchBrowserEvent('success', 'Producto agregado');
+        }
+    }
+
+    public function InCart($productId) {
+        $exist = Cart::get($productId);
+
+        if($exist) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public function increaseQuantity($productId, $cant = 1) {
+        $title = '';
+        $product = Product::find($productId);
+        $exist = Cart::get($productId);
+
+        if($exist) {
+            $title = 'Cantidad actualizada';
+        } else {
+            $title = 'Producto agregado';
+        }
+
+        if($exist) {
+            if($product->stock < ($cant + $exist->quantity)) {
+                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                return;
+            }
+        }
+
+        Cart::add($product->id, $product->name, $product->price, $cant, $product->image);
+    
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+
+         $this->dispatchBrowserEvent('success', $title);
+    }
+
+    public function updateQuantity($productId, $cant = 1) {
+        $title = '';
+        $product = Product::find($productId);
+        $exist = Cart::get($productId);
+
+        if($exist) {
+            $title = 'Cantidad actualizada';
+        } else {
+            $title = 'Producto agregado';
+        }
+
+        if($exist) {
+            if($product->stock < $cant) {
+                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                return;
+            }
+        }
+
+        $this->removeItem($productId);
+
+        if($cant > 0) {
+            Cart::add($product->id, $product->name, $product->price, $cant, $product->image);
+            $this->total = Cart::getTotal();
+            $this->itemsQuantity = Cart::getTotalQuantity();
+
+            $this->dispatchBrowserEvent('success', $title);   
+        }
+    }
+
+    public function removeItem($productId) {
+        Cart::remove($productId);
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+        $this->emit('scan-ok', 'Producto eliminado');
+    }
+  
+    public function decreaseQuantity($productId) {
+        $item = Cart::get($productId);
+        Cart::remove($productId);
+
+        $newQuantity = ($item->quantity) - 1;
+
+        if($newQuantity > 0) {
+            Cart::add($item->id, $item->name, $item->price, $newQuantity, $item->image);
+        }
+
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+        $this->dispatchBrowserEvent('success', 'Producto eliminado');
+    }
+
+    public function clearCart() {
+        Cart::clear();
+        $this->efectivo = 0;
+        $this->change = 0;
+        $this->total = 0;
+        $this->itemsQuantity = 0;
+
+        $this->dispatchBrowserEvent('success', 'Carrito vacio');
+    }
+
+     public function saveSale() {
+        if($this->total <= 0) {
+            $this->dispatchBrowserEvent('warning', 'Agrega productos a la venta');
+            return;
+        }
+
+        if($this->efectivo <= 0) {
+            $this->dispatchBrowserEvent('warning', 'Ingrese el efectivo');
+            return;
+        }
+        
+        if($this->total > $this->efectivo) {
+            $this->dispatchBrowserEvent('warning', 'El efectivo debe ser mayor o igual al total');
+            return;
+        }
+
+        DB::beginTransaction();
+     
+        try {
+            $sale = Sale::create([
+                'total' => $this->total,
+                'items' => $this->itemsQuantity >= 2 ? $this->itemsQuantity : 1,
+                'cash' => $this->efectivo,
+                'change' => $this->change,
+                'client_id' => $this->client == null ? null : $this->client->id,
+                'seller_id' => Auth::user()->id,
+            ]);
+
+            if($sale) {
+                $items = Cart::getContent();
+                foreach($items as $item) {
+                    SaleDetail::create([
+                        'price' => $item->price,
+                        'quantity' => $item->quantity,
+                        'product_id' => $item->id,
+                        'sale_id' => $sale->id,
+                    ]);
+
+                    $product = Product::find($item->id);
+                    $product->stock = $product->stock - $item->quantity;
+                    $product->save();
+                }
+            }
+
+            DB::commit();
+
+            Cart::clear();
+            $this->efectivo = 0;
+            $this->change = 0;
+            $this->total = Cart::getTotal();
+            $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->dispatchBrowserEvent('success', 'Venta registrada con exito');
+            $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
+        } catch (Throwable $th) {
+            DB::rollBack();
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+        }
+    }
+
+
+    public function printTicket($sale) {
+        return Redirect::to('print://$sale->id');
+    }
+}

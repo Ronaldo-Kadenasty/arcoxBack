@@ -18,11 +18,13 @@ return new class extends Migration
             $table->string('slug');
             $table->string('name');
             $table->text('description')->nullable()->default(null);
-            $table->integer('stock')->nullable()->default(0);
-            $table->integer('barcode')->nullable()->default(null);
-            $table->decimal('net_cost',10,2)->nullable()->default(0);
-            $table->decimal('price',10,2)->nullable()->default(0);
-            $table->unsignedBigInteger('category_id')->nullable()->default(null);
+            $table->integer('stock');
+            $table->string('barcode');
+            $table->decimal('net_cost',10,2);
+            $table->decimal('price',10,2);
+            $table->integer('alerts');
+            $table->string('image')->nullable()->default(null);
+            $table->unsignedBigInteger('category_id');
 
             $table->foreign('category_id')->references('id')->on('categories')->onDelete('cascade');
             $table->timestamps();

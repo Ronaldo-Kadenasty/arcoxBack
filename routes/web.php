@@ -1,14 +1,19 @@
 <?php
 
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\QRController;
 use App\Http\Livewire\Categories\Categories;
 use App\Http\Livewire\Dashboard\Dashboard;
+use App\Http\Livewire\Denominations\Denominations;
 use App\Http\Livewire\Products\AddProduct;
 use App\Http\Livewire\Products\EditProduct;
 use App\Http\Livewire\Products\Products;
+use App\Http\Livewire\Sales\Reports;
+use App\Http\Livewire\Sales\Sales;
+use App\Http\Livewire\Sales\SalesReports;
 use App\Http\Livewire\Users\AddUser;
 use App\Http\Livewire\Users\EditUser;
-use App\Http\Livewire\Users\Users;  
+use App\Http\Livewire\Users\Users;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,7 +48,18 @@ Route::middleware([
     Route::get('/products', Products::class)->name('products');
     Route::get('/add-product', AddProduct::class)->name('add-product');
     Route::get('/edit-product/{product_id}', EditProduct::class)->name('edit-product');
+
+    Route::get('/sales', Sales::class)->name('sales');
+    Route::get('/sales-reports', SalesReports::class)->name('sales-reports');
+
     Route::get('/categories', Categories::class)->name('categories');
+
+    Route::get('/denominations', Denominations::class)->name('denominations');
 });
 
 Route::get('qrcode/{user_id}', [QRController::class, 'generateQrCode'])->name('generateQr');
+Route::get('sales-report-by-date-pdf/{reportType}/{from}/{to}', [ExportController::class, 'exportPDF'])->name('sales-report-by-date-pdf');
+Route::get('daily-sales-report-pdf/{reportType}', [ExportController::class, 'exportPDF'])->name('daily-sales-report-pdf');
+
+Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel');
+Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel');

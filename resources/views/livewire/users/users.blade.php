@@ -41,8 +41,8 @@
                 <th>Dirección</th>
                 <th>Telefono</th>
                 <th>Nombre de negocio</th>
+                <th>Qr</th>
                 <th>Editar</th>
-                <th>QR</th>
             </thead>
             <tbody>
                 @foreach ($users as $user)

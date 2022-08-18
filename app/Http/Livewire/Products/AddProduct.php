@@ -10,7 +10,7 @@ use Throwable;
 
 class AddProduct extends Component
 {
-    public $name, $description, $stock, $net_cost, $price, $category_id;
+    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id;
     
     public function render()
     {
@@ -25,13 +25,12 @@ class AddProduct extends Component
             $product->name = $this->name;
             $product->description = $this->description;
             $product->stock = $this->stock;
+            $product->barcode = $this->barcode;
             $product->net_cost = $this->net_cost;
             $product->price = $this->price;
+            $product->alerts = 2;
             $product->category_id = $this->category_id;
             $product->save();
-
-            $product->barcode = $product->id;
-            $product->update();
             
             return redirect('products');
 

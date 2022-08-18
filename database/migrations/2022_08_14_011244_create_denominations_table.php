@@ -13,8 +13,11 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::create('clients', function (Blueprint $table) {
-            $table->id();
+        Schema::create('denominations', function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->enum('type', ['moneda', 'billete', 'otro'])->default('billete');
+            $table->decimal('value', 10,2);
+            $table->string('image')->nullable()->default(null);
             $table->timestamps();
         });
     }
@@ -26,6 +29,6 @@ return new class extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('clients');
+        Schema::dropIfExists('denominations');
     }
 };

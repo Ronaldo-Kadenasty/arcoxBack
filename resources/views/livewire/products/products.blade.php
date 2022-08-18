@@ -33,6 +33,7 @@
                 <th>Codigo de Barra</th>
                 <th>Costo neto</th>
                 <th>Precio</th>
+                <th>Inv. Min.</th>
                 <th>Editar</th>
             </thead>
             <tbody>
@@ -43,16 +44,11 @@
                         <td class="text-wrap">{{ $product->description }}</td>
                         <td>{{ $product->stock }}</td>
                         <td>
-                            {{-- <div class="mb-3">{!! DNS2D::getBarcodeHTML('4445645656', 'QRCODE') !!}</div>
-                            <div class="mb-3">{!! DNS1D::getBarcodeHTML('4445645656', 'PHARMA') !!}</div>
-                            <div class="mb-3">{!! DNS1D::getBarcodeHTML('4445645656', 'PHARMA2T') !!}</div> --}}
-                            {{-- <div class="mb-3">{!! DNS1D::getBarcodeHTML('4445645656', 'CODABAR') !!}</div> --}}
-                            {{-- <div class="mb-3">{!! DNS1D::getBarcodeHTML('4445645656', 'KIX') !!}</div> --}}
-                            {{-- <div class="mb-3">{!! DNS1D::getBarcodeHTML('4445645656', 'RMS4CC') !!}</div> --}}
-                            {!! DNS1D::getBarcodeHTML($product->barcode, 'UPCA') !!}  
+                            {{ $product->barcode }}
                         </td>
                         <td>{{ $product->net_cost }}</td>
                         <td>{{ $product->price }}</td>
+                        <td>{{ $product->alerts }}</td>
                         <td> <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary">Editar producto</a></td>
                     </tr>
                 @endforeach
