@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('name');
             $table->text('description')->nullable()->default(null);
             $table->integer('stock');
+            $table->integer('udv_max_stock')->default(10);
             $table->string('barcode');
             $table->decimal('net_cost',10,2);
             $table->decimal('price',10,2);

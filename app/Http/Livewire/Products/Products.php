@@ -10,14 +10,14 @@ use Livewire\WithPagination;
 class Products extends Component
 {
     use WithPagination;
-    
+     
     protected $paginationTheme = 'bootstrap';
 
     public $category_id, $product;
 
     public function render()
     {
-        $products = Product::where( function($query) {
+        $products = Product::with('category')->where( function($query) {
             if($this->category_id) {
                 $query->where('category_id', $this->category_id);
             }

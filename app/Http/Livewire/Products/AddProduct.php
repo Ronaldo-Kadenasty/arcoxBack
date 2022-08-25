@@ -6,11 +6,14 @@ use App\Models\Category;
 use App\Models\Product;
 use Livewire\Component;
 use Illuminate\Support\Str;
+use Livewire\WithFileUploads;
 use Throwable;
 
 class AddProduct extends Component
 {
-    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id;
+    use WithFileUploads;
+
+    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image;
     
     public function render()
     {
@@ -19,6 +22,17 @@ class AddProduct extends Component
     }
 
     public function save() {
+        $this->validate([
+            'name' => 'required',
+            'description' => 'required',
+            'stock' => 'required',
+            'barcode' => 'required',
+            'net_cost' => 'required',
+            'price' => 'required',
+            'category_id' => 'required',
+            'image' => 'required',
+        ]);
+
         try {
             $product = new Product;
             $product->slug = Str::slug($this->name);
@@ -30,12 +44,32 @@ class AddProduct extends Component
             $product->price = $this->price;
             $product->alerts = 2;
             $product->category_id = $this->category_id;
+
+            $filename = null;
+            if(isset($this->image)) {
+                $file = $this->image;
+                $fileExtension = $file->getClientOriginalExtension();
+                $filename = date("Ymd-hisa.").$fileExtension;
+
+                $this->image->storeAs('images_products/', $filename);
+
+               
+            }   
+        
+            $product->image = 'images_products/'.$filename;
+
             $product->save();
             
             return redirect('products');
 
         } catch (Throwable $th) {
-            dd($th);
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al crear un producto",
+                'component' => 'app\Http\Livewire\Products\AddProduct.php',
+                'function' => "save",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al crear un producto");   
         }
         
     }

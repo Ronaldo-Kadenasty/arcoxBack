@@ -8,7 +8,7 @@
             <input wire:model="product" type="text" class="form-control" placeholder="Nombre de producto">
         </div>
         <div class="col-auto">
-            <label for="category">Buscar por categoria</label>
+            <label for="category">Buscar por categoría</label>
             <select wire:model="category_id" class="form-control">
                 <option value="" selected>Seleccione una opcion</option>
                 @foreach ($categories as $category)
@@ -26,11 +26,12 @@
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
             <thead>
+                <th>Foto</th>
                 <th>Categoría</th>
                 <th>Producto</th>
                 <th>Descripción</th>
                 <th>Cantidad</th>
-                <th>Codigo de Barra</th>
+                <th>Código de Barra</th>
                 <th>Costo neto</th>
                 <th>Precio</th>
                 <th>Inv. Min.</th>
@@ -39,6 +40,9 @@
             <tbody>
                 @foreach ($products as $product)
                     <tr>
+                        <td>
+                            <img class="img-thumbnail" width="100" height="100" src="{{ asset($product->image) }}" alt="">
+                        </td>
                         <td>{{ $product->category->name }}</td>
                         <td>{{ $product->name }}</td>
                         <td class="text-wrap">{{ $product->description }}</td>

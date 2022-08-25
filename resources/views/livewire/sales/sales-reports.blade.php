@@ -103,6 +103,7 @@
                 </div>
                 <table class="table table-striped text-nowrap" wire:loading.remove wire:target="viewDetails">
                     <thead>
+                        <th>Código</th>
                         <th>Producto</th>
                         <th>Precio</th>
                         <th>Articulos</th>
@@ -113,6 +114,7 @@
                             @foreach ($saleDetails as $detail)
                                 <tr>
                                     <td>{{ $detail->product_id }}</td>
+                                    <td>{{ $detail->product->name }}</td>
                                     <td>${{ number_format($detail->price, 2) }}</td>
                                     <td>{{ $detail->quantity }}</td>
                                     <td>${{ number_format($detail->price * $detail->quantity, 2) }}</td>

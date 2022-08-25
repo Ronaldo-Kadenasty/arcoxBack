@@ -20,7 +20,7 @@
                                 <td>
                                     @if (count($item->attributes) > 0)
                                         <span>
-                                            <img src="{{ asset('products/'. $item->attributes[0]) }}" alt="producto" height="90" width="90" class="rounded"/>
+                                            <img src="{{ asset('products/'. $item->attributes->image) }}" alt="producto" height="90" width="90" class="rounded"/>
                                         </span>
                                     @endif
                                 </td>

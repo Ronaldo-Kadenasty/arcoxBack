@@ -25,10 +25,11 @@ class Sales extends Component
     protected $paginationTheme = 'bootstrap';
 
     public function mount() {
+        $this->clearCart();
         $this->efectivo = 0;
         $this->change = 0;    
-        $this->total = Cart::getTotal();
-        $this->itemsQuantity = Cart::getTotalQuantity();    
+        $this->total = 0;
+        $this->itemsQuantity = 0;    
     }
 
     public function updatingPhone($value) {
@@ -62,6 +63,9 @@ class Sales extends Component
 
     public function ScanCode($barcode, $cant = 1) {
         $product = Product::where('barcode', $barcode)->first();
+        if($cant == null || empty($cant)) {
+            $cant = 1;
+        }
 
         if($product == null || empty($product)) {
             $this->dispatchBrowserEvent('warning', 'El producto no esta registrado');
@@ -76,7 +80,10 @@ class Sales extends Component
                 return;
             }
 
-            Cart::add($product->id, $product->name, $product->price, $cant, $product->image);
+            Cart::add($product->id, $product->name, $product->price, $cant, array(
+                'image' => $product->image,
+                'barcode' => $product->barcode
+            ));
 
             $this->total = Cart::getTotal();
 
@@ -112,7 +119,10 @@ class Sales extends Component
             }
         }
 
-        Cart::add($product->id, $product->name, $product->price, $cant, $product->image);
+        Cart::add($product->id, $product->name, $product->price, $cant, array(
+            'image' => $product->image,
+            'barcode' => $product->barcode
+        ));
     
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
@@ -141,7 +151,10 @@ class Sales extends Component
         $this->removeItem($productId);
 
         if($cant > 0) {
-            Cart::add($product->id, $product->name, $product->price, $cant, $product->image);
+            Cart::add($product->id, $product->name, $product->price, $cant, array(
+                'image' => $product->image,
+                'barcode' => $product->barcode
+            ));
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
 
@@ -153,17 +166,21 @@ class Sales extends Component
         Cart::remove($productId);
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
-        $this->emit('scan-ok', 'Producto eliminado');
+        $this->emit('success', 'Producto eliminado');
     }
   
     public function decreaseQuantity($productId) {
         $item = Cart::get($productId);
+        $product = Product::find($productId);
         Cart::remove($productId);
 
         $newQuantity = ($item->quantity) - 1;
 
         if($newQuantity > 0) {
-            Cart::add($item->id, $item->name, $item->price, $newQuantity, $item->image);
+            Cart::add($item->id, $item->name, $item->price, $newQuantity, array(
+                'image' => $product->image,
+                'barcode' => $product->barcode
+            ));
         }
 
         $this->total = Cart::getTotal();
@@ -200,9 +217,10 @@ class Sales extends Component
         DB::beginTransaction();
      
         try {
+            
             $sale = Sale::create([
                 'total' => $this->total,
-                'items' => $this->itemsQuantity >= 2 ? $this->itemsQuantity : 1,
+                'items' => Cart::getTotalQuantity(),
                 'cash' => $this->efectivo,
                 'change' => $this->change,
                 'client_id' => $this->client == null ? null : $this->client->id,
@@ -237,11 +255,17 @@ class Sales extends Component
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al guardar la venta",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "saveSale",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al guardar la venta");   
         }
     }
 
 
     public function printTicket($sale) {
-        return Redirect::to('print://$sale->id');
+        // return Redirect::to('print://$sale->id');
     }
 }

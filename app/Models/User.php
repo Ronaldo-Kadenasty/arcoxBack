@@ -68,4 +68,10 @@ class User extends Authenticatable
     protected $appends = [
         'profile_photo_url',
     ];
+
+
+    /** Relaciones uno a uno */
+    public function udv() { 
+        return $this->hasOne(Udv::class);
+    }
 }

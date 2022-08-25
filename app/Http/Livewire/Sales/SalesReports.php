@@ -3,9 +3,12 @@
 namespace App\Http\Livewire\Sales;
 
 use App\Models\Sale;
+use App\Models\SaleDetail;
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -61,11 +64,12 @@ class SalesReports extends Component
 
         $this->total_sales = $sales ? $sales->sum('total') : 0;
         $this->total_items = $sales ? $sales->sum('items') : 0;
+        
         return view('livewire.sales.sales-reports', compact('users', 'sales'));
     }
 
     public function viewDetails(Sale $sale) {
-        $this->saleDetails = ( new Collection($sale->details) );
+        $this->saleDetails = SaleDetail::with('product')->where('sale_id', $sale->id)->get();
     }
 
     public function resetFilters() {

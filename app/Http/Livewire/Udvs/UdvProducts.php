@@ -1,0 +1,281 @@
+<?php
+
+namespace App\Http\Livewire\Udvs;
+
+use App\Models\Product;
+use App\Models\Udv;
+use App\Models\UdvProduct;
+use Livewire\Component;
+use Darryldecode\Cart\Facades\CartFacade as Cart;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class UdvProducts extends Component
+{
+    protected $listeners = ['updateComponent' => '$refresh'];
+    
+    public $udv, $products, $total, $itemsQuantity;
+
+    public function mount($udv_id) {
+        $this->udv = Udv::where('id', $udv_id)->first();
+
+        if($this->udv->products->isNotEmpty()) {
+            foreach($this->udv->products as $product) {
+                Cart::remove($product->old_product_id);
+                if($product->stock > 0) {
+                    Cart::add($product->old_product_id, $product->name, $product->price, $product->stock, array(
+                        'image' => $product->image,
+                        'barcode' => $product->barcode
+                    ));
+                }
+                
+            }
+           
+        } else {
+            $this->clearCart();
+        }
+
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+        
+   
+    }
+
+
+    public function render()
+    {
+        $cart = Cart::getContent()->sortBy('name');
+        return view('livewire.udvs.udv-products', compact('cart'));
+    }
+
+    public function ScanCode($barcode, $cant = 1) {
+        $product = Product::where('barcode', $barcode)->first();
+
+        if($product == null || empty($product)) {
+            $this->dispatchBrowserEvent('warning', 'El producto no esta registrado');
+        } else {
+            if($this->InCart($product->id)) {
+                $this->increaseQuantity($product->id);
+                return;
+            }
+
+            if($product->stock < 1) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+
+            Cart::add($product->id, $product->name, $product->price, $cant, array(
+                'image' => $product->image,
+                'barcode' => $product->barcode
+            ));
+
+            $this->total = Cart::getTotal();
+            $this->itemsQuantity = Cart::getTotalQuantity();
+
+            $this->dispatchBrowserEvent('success', 'Producto agregado');
+        }
+    }
+
+    public function InCart($productId) {
+        $exist = Cart::get($productId);
+
+        if($exist) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public function increaseQuantity($productId, $cant = 1) {
+        $title = '';
+        $product = Product::find($productId);
+        $exist = Cart::get($productId);
+       
+        if($product->udv_max_stock == $exist->quantity) {
+            $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
+            return;
+        }
+
+        if($exist) {
+            $title = 'Cantidad actualizada';
+        } else {
+            $title = 'Producto agregado';
+        }
+
+        if($exist) {
+            if($product->stock < ($cant + $exist->quantity)) {
+                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                return;
+            }
+        }
+
+        Cart::add($product->id, $product->name, $product->price, $cant, array(
+            'image' => $product->image,
+            'barcode' => $product->barcode
+        ));
+    
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+
+         $this->dispatchBrowserEvent('success', $title);
+    }
+
+    public function updateQuantity($productId, $cant = 1) {
+        $title = '';
+        $product = Product::find($productId);
+        $exist = Cart::get($productId);
+
+        if($cant > $product->udv_max_stock) {
+            // $old_item = Cart::get($product->id);
+            // Cart::remove($product->id);
+
+            // Cart::add($old_item->id, $old_item->name, $old_item->price, $old_item->quantity, $old_item->image);
+            $this->emit('updateComponent');
+    
+            $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
+            return;
+        }
+
+        if($exist) {
+            $title = 'Cantidad actualizada';
+        } else {
+            $title = 'Producto agregado';
+        }
+
+        if($exist) {
+            if($product->stock < $cant) {
+                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                return;
+            }
+        }
+
+        $this->removeItem($productId);
+
+        if($cant > 0) {
+            Cart::add($product->id, $product->name, $product->price, $cant, array(
+                'image' => $product->image,
+                'barcode' => $product->barcode
+            ));
+            $this->total = Cart::getTotal();
+            $this->itemsQuantity = Cart::getTotalQuantity();
+
+            $this->dispatchBrowserEvent('success', $title);   
+        }
+    }
+
+    public function removeItem($productId) {
+        Cart::remove($productId);
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+        $this->emit('success', 'Producto eliminado');
+    }
+  
+    public function decreaseQuantity($productId) {
+        $item = Cart::get($productId);
+        $product = Product::find($productId);
+        Cart::remove($productId);
+
+        $newQuantity = ($item->quantity) - 1;
+
+        if($newQuantity > 0) {
+            Cart::add($item->id, $item->name, $item->price, $newQuantity, array(
+                'image' => $product->image,
+                'barcode' => $product->barcode
+            ));
+        }
+
+        $this->total = Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+        $this->dispatchBrowserEvent('success', 'Producto eliminado');
+    }
+
+    public function clearCart() {
+        if($this->udv->products->isNotEmpty()) { 
+            $this->dispatchBrowserEvent('success', 'Carrito restaurado');
+            return redirect(request()->header('Referer'));
+        } else {
+            Cart::clear();
+            $this->total = 0;
+            $this->itemsQuantity = 0;
+
+            $this->dispatchBrowserEvent('success', 'Carrito vacio');
+        }
+    }
+
+     public function saveSale() {
+        if($this->total <= 0) {
+            $this->dispatchBrowserEvent('warning', 'Agrega productos a la venta');
+            return;
+        }
+
+        DB::beginTransaction();
+     
+        try {
+            $items = Cart::getContent();
+            if($this->udv->products->isNotEmpty()) { 
+                foreach($items as $item) {
+                    $product = Product::find($item->id);
+                    $old_item = UdvProduct::where('barcode', $item->attributes->barcode)->where('udv_id', $this->udv->id)->first();
+                    if($old_item == null || empty($old_item)) {
+                        UdvProduct::create([
+                            'old_product_id' => $product->id,
+                            'slug' => $product->slug,
+                            'name' => $product->name,
+                            'description' => $product->description,
+                            'stock' => $item->quantity,
+                            'barcode' => $product->barcode,
+                            'net_cost' => $product->net_cost,
+                            'price' => $product->price,
+                            'category_id' => $product->category_id,
+                            'udv_id' => $this->udv->id,
+                        ]);
+    
+                        $product->stock = $product->stock - $item->quantity;
+                        $product->save();
+                    } else {
+                        $rest = $item->quantity - $old_item->stock;
+
+                        $old_item->stock = $item->quantity;
+                        $old_item->save();
+    
+                        $product->stock = $product->stock - $rest;
+                        $product->save();
+                    }
+                   
+                }
+            } else {
+                foreach($items as $item) {
+                    $product = Product::find($item->id);
+                    UdvProduct::create([
+                        'old_product_id' => $product->id,
+                        'slug' => $product->slug,
+                        'name' => $product->name,
+                        'description' => $product->description,
+                        'stock' => $item->quantity,
+                        'barcode' => $product->barcode,
+                        'net_cost' => $product->net_cost,
+                        'price' => $product->price,
+                        'category_id' => $product->category_id,
+                        'udv_id' => $this->udv->id,
+                    ]);
+
+                    $product->stock = $product->stock - $item->quantity;
+                    $product->save();
+                }
+            }
+
+
+            DB::commit();
+
+            Cart::clear();
+            $this->total = Cart::getTotal();
+            $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->dispatchBrowserEvent('success', 'Carga registrada con exito');
+            return redirect(request()->header('Referer'));
+            // $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
+        } catch (Throwable $th) {
+            DB::rollBack();
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+        }
+    }
+}

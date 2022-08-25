@@ -1,0 +1,4 @@
+.swal2-popup.swal2-toast .swal2-header {
+    flex-direction: column!important;
+    padding: 0;
+}

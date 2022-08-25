@@ -7,7 +7,9 @@
             <input type="hidden" id="hiddenTotal" value="{{ $total }}">
         </div>
         <div class="col-12">
-            <h4>Articulos: {{ $itemsQuantity }}</h4>
+            <h4>Articulos: 
+                {{ Cart::getTotalQuantity() }}
+            </h4>
         </div>
     </div>
 </div>

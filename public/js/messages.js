@@ -8,8 +8,8 @@ window.addEventListener('warning', msj => {
         },
         toast: true,
         showConfirmButton: false,
-        position: 'top-end', 
-         timer: 3000
+        position: 'top-center', 
+        timer: 3000
     });
  
 });

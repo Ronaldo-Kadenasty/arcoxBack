@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Sale extends Model
 {
@@ -23,5 +25,20 @@ class Sale extends Model
 
     public function details() {
         return $this->hasMany(SaleDetail::class);
+    }
+
+    protected function total(): Attribute
+    {
+        if(Auth::user()->hasrole('Fake Admin')) {
+            $settings = Setting::where('column_name','Descuento')->first();
+
+            return Attribute::make(
+                get: fn ($value) => $value - (((float)$settings->discount * $value) / 100),
+            );
+        } else {
+            return Attribute::make(
+                get: fn ($value) => $value,
+            );
+        }
     }
 }

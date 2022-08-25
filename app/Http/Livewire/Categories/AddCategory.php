@@ -2,12 +2,60 @@
 
 namespace App\Http\Livewire\Categories;
 
+use App\Models\Category;
 use Livewire\Component;
+use Throwable;
+use Illuminate\Support\Str;
+use Livewire\WithFileUploads;
 
 class AddCategory extends Component
 {
+    use WithFileUploads;
+
+    public $name, $description, $image;
+
     public function render()
     {
         return view('livewire.categories.add-category');
     }
-}
+
+    public function save() {
+        $this->validate([
+            'name' => 'required',
+            'description' => 'required',
+        ]);
+        
+        try {
+            $category = new Category;
+            $category->slug = Str::slug($this->name);
+            $category->name = $this->name;
+
+            $filename = null;
+            if(isset($this->image)) {
+                $file = $this->image;
+                $fileExtension = $file->getClientOriginalExtension();
+                $filename = date("Ymd-hisa.").$fileExtension;
+
+                $this->image->storeAs('images_categories/', $filename);
+
+               
+            }   
+        
+            $category->image = 'images_categories/'.$filename;
+
+            $category->save();
+            
+            return redirect('categories');
+
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al crear una categoria",
+                'component' => 'app\Http\Livewire\Categories\AddCategory.php',
+                'function' => "save",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al crear una categoria");   
+        }
+        
+    }
+} 

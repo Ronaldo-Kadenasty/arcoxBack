@@ -1,0 +1,50 @@
+<div class="row d-flex justify-content-center align-items-center mt-4">
+    <div class="col-12">
+        <h1 class="text-center">UNIDADES DE VENTA</h1>
+    </div>
+    <form class="row g-3">
+        <div class="col-auto">
+            <label for="car_registration_number">Buscar por placas</label>
+            <input wire:model="car_registration_number" type="text" class="form-control" placeholder="Buscar por placas">
+        </div>
+        <div class="col-auto">
+            <label for="user">Buscar por vendedor</label>
+            <select wire:model="seller_id" class="form-control">
+                <option value="" selected>Seleccione una opcion</option>
+                @foreach ($users as $user)
+                    <option value="{{ $user->id }}">{{ $user->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-auto d-flex align-items-end">
+            <button type="button" wire:click="resetFilters" class="btn btn-primary">Resetear filtros</button>
+        </div>
+        <div class="col-auto d-flex align-items-end">
+            <a href="{{ route('add-udv') }}" class="btn btn-primary">Agregar unidad de venta</a>
+        </div>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped text-nowrap">
+            <thead>
+                <th>Vendedor</th>
+                <th>Ruta</th>
+                <th>Numero de placas</th>
+                <th>Editar</th>
+                <th>Inventario</th>
+            </thead>
+            <tbody>
+                @foreach ($udvs as $udv)
+                    <tr>
+                        <td>{{ $udv->seller->name }}</td>
+                        <td>{{ $udv->travel_route }}</td>
+                        <td>{{ $udv->car_registration_number }}</td>
+                        <td> <a href="{{ route('edit-udv', $udv->id) }}" class="btn btn-primary">Editar Unidad</a></td>
+                        <td> <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Inventario</a></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        {{ $udvs->links() }}
+    </div>
+
+</div>
