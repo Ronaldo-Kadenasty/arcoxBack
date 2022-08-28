@@ -15,8 +15,8 @@
         </div>
         <div class="container mt-4 px-0">
             <div class="col-auto d-flex">
-                <input id="cash" wire:model="efectivo" wire:keydown.enter="saveSale" value="{{ $efectivo }}" type="number" class="form-control" placeholder="Efectivo">
-                <button wire:click="$set('efectivo', 0)" class="btn btn-secondary">Borrar</button>
+                <input id="cash" wire:model="efectivo" wire:keydown.enter="ACash(document.getElementById('cash').value, {{ 1 }})" value="{{ $efectivo }}" type="number" class="form-control" placeholder="Efectivo">
+                <button wire:click="resetAmount" class="btn btn-secondary">Borrar</button>
             </div>
         </div>
         <h4 class="text-center my-2">Cambio: ${{ number_format($change,2) }}</h4>

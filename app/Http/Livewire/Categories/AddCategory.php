@@ -30,18 +30,17 @@ class AddCategory extends Component
             $category->slug = Str::slug($this->name);
             $category->name = $this->name;
 
-            $filename = null;
             if(isset($this->image)) {
                 $file = $this->image;
                 $fileExtension = $file->getClientOriginalExtension();
                 $filename = date("Ymd-hisa.").$fileExtension;
 
                 $this->image->storeAs('images_categories/', $filename);
-
+                $category->image = 'images_categories/'.$filename;
                
             }   
         
-            $category->image = 'images_categories/'.$filename;
+            
 
             $category->save();
             

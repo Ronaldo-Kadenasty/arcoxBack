@@ -34,8 +34,9 @@
                 <th>Código de Barra</th>
                 <th>Costo neto</th>
                 <th>Precio</th>
-                <th>Inv. Min.</th>
-                <th>Editar</th>
+                <th>Mermas totales</th>
+                <th></th>
+                <th></th>
             </thead>
             <tbody>
                 @foreach ($products as $product)
@@ -47,13 +48,12 @@
                         <td>{{ $product->name }}</td>
                         <td class="text-wrap">{{ $product->description }}</td>
                         <td>{{ $product->stock }}</td>
-                        <td>
-                            {{ $product->barcode }}
-                        </td>
+                        <td>{{ $product->barcode }}</td>
                         <td>{{ $product->net_cost }}</td>
                         <td>{{ $product->price }}</td>
-                        <td>{{ $product->alerts }}</td>
+                        <td>{{ $product->losses->sum('loss') }}</td>
                         <td> <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary">Editar producto</a></td>
+                        <td> <a href="{{ route('losses', $product->id) }}" class="btn btn-primary">Mermas</a></td>
                     </tr>
                 @endforeach
             </tbody>

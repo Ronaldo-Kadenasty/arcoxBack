@@ -18,9 +18,15 @@ class Product extends Model
         'id',
     ];
 
+    //Relacion de uno a muchos
+    public function losses() {
+        return $this->hasMany(Loss::class);
+    }
+
 
     // Relacion uno a uno inversa
     public function category() {
         return $this->belongsTo(Category::class);
     }
+    
 }

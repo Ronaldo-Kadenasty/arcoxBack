@@ -87,4 +87,10 @@
         </div>
     </form>
 
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('backlink', 'products');
+        })
+    </script>
+
 </div>

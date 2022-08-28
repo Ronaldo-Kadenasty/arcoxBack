@@ -91,4 +91,12 @@
         </div>
     </div>
 
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('backlink', 'udvs');
+        })
+    </script>
+
 </div>
+
+

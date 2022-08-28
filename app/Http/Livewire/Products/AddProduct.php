@@ -45,18 +45,17 @@ class AddProduct extends Component
             $product->alerts = 2;
             $product->category_id = $this->category_id;
 
-            $filename = null;
             if(isset($this->image)) {
                 $file = $this->image;
                 $fileExtension = $file->getClientOriginalExtension();
                 $filename = date("Ymd-hisa.").$fileExtension;
 
                 $this->image->storeAs('images_products/', $filename);
-
+                $product->image = 'images_products/'.$filename;
                
             }   
         
-            $product->image = 'images_products/'.$filename;
+            
 
             $product->save();
             

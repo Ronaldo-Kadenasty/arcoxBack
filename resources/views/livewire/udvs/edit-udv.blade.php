@@ -2,7 +2,7 @@
     <div class="col-12">
         <h1 class="text-center">AGREGAR UNIDAD DE VENTA</h1>
     </div>
-    <form class="row col-12 d-flex justify-content-center">
+    <form class="row col-12 d-flex justify-content-start">
         <div class="col-12 col-md-6">
             <label for="seller_id">Vendedor</label>
             <select wire:model="seller_id" class="form-control">
@@ -31,5 +31,11 @@
             </button>
         </div>
     </form>
+
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('backlink', 'udvs');
+        })
+    </script>
 
 </div>

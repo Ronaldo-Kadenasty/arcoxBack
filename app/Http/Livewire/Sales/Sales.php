@@ -49,9 +49,19 @@ class Sales extends Component
         return view('livewire.sales.sales', compact('denominations', 'cart'));
     }
 
-    public function ACash($value) {
-        $this->efectivo += ($value == 0) ? $this->total : $value;
-        $this->change = ($this->efectivo - $this->total);
+    public function ACash($value, $manual = null) {
+        if($manual == null) {
+            $this->efectivo += ($value == 0) ? $this->total : $value;
+            $this->change = ($this->efectivo - $this->total);
+        } else {
+            $this->change = ($this->efectivo - $this->total);
+        }
+        
+    }
+
+    public function resetAmount() {
+        $this->change = 0;
+        $this->efectivo = 0;
     }
 
     protected $listener = [
@@ -251,7 +261,7 @@ class Sales extends Component
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
             $this->dispatchBrowserEvent('success', 'Venta registrada con exito');
-            $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
+            // $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());

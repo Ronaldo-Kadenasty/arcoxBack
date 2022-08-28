@@ -38,11 +38,11 @@
             <h6 class="text-center">CORTE DE CAJA</h6>
         </a>
     </div>
-    {{-- <div class="col p-4">
-        <a href="{{ route('add-product') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
-            <h6 class="text-center">AGREGAR PRODUCTO</h6>
+    <div class="col p-4">
+        <a href="{{ route('providers') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
+            <h6 class="text-center">PROVEEDORES</h6>
         </a>
-    </div> --}}
+    </div>
     {{-- <div class="col p-4">
         <a href="#" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
             <h6 class="text-center">PREMIOS Y METAS</h6>
@@ -53,11 +53,11 @@
             <h6 class="text-center">CATEGORIAS</h6>
         </a>
     </div>
-    <div class="col p-4">
+    {{-- <div class="col p-4">
         <a href="{{ route('denominations') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
             <h6 class="text-center">DENOMINACIONES</h6>
         </a>
-    </div>
+    </div> --}}
     <div class="col p-4">
         <a href="{{ route('udvs') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
             <h6 class="text-center">UNIDADES DE VENTA</h6>

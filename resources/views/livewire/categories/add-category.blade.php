@@ -45,4 +45,10 @@
         </div>
     </form>
 
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('backlink', 'categories');
+        })
+    </script>
+
 </div>

@@ -7,9 +7,11 @@ use App\Http\Livewire\Categories\Categories;
 use App\Http\Livewire\Categories\EditCategory;
 use App\Http\Livewire\Dashboard\Dashboard;
 use App\Http\Livewire\Denominations\Denominations;
+use App\Http\Livewire\Losses\Losses;
 use App\Http\Livewire\Products\AddProduct;
 use App\Http\Livewire\Products\EditProduct;
 use App\Http\Livewire\Products\Products;
+use App\Http\Livewire\Providers\Providers;
 use App\Http\Livewire\Sales\Sales;
 use App\Http\Livewire\Sales\SalesReports;
 use App\Http\Livewire\Settings\Settings;
@@ -73,14 +75,19 @@ Route::middleware([
     Route::get('/udv-products/{udv_id}', UdvProducts::class)->name('udv-products');
     /** RUTAS PARA CONFIGURACIONES EXTRAS DEL SISTEMA */
     Route::get('/settings', Settings::class)->name('settings');
-    
+    /** RUTAS PARA DATOS DE PROVEEDORES */
+    Route::get('/providers', Providers::class)->name('providers');
+    /** RUTAS PARA DATOS DE PROVEEDORES */
+    Route::get('/losses/{product_id}', Losses::class)->name('losses');
+
+
+    /** GENERACION DE QRS DE CLIENTE */
+    Route::get('qrcode/{user_id}', [QRController::class, 'generateQrCode'])->name('generateQr');
+    /** GENERACION DE REPORTES DE VENTAS EN PDF */
+    Route::get('sales-report-by-date-pdf/{reportType}/{from}/{to}', [ExportController::class, 'exportPDF'])->name('sales-report-by-date-pdf');
+    Route::get('daily-sales-report-pdf/{reportType}', [ExportController::class, 'exportPDF'])->name('daily-sales-report-pdf');
+    /** GENERACION DE REPORTES DE VENTAS EN EXCEL */
+    Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel');
+    Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel');
 });
 
-/** GENERACION DE QRS DE CLIENTE */
-Route::get('qrcode/{user_id}', [QRController::class, 'generateQrCode'])->name('generateQr');
-/** GENERACION DE REPORTES DE VENTAS EN PDF */
-Route::get('sales-report-by-date-pdf/{reportType}/{from}/{to}', [ExportController::class, 'exportPDF'])->name('sales-report-by-date-pdf');
-Route::get('daily-sales-report-pdf/{reportType}', [ExportController::class, 'exportPDF'])->name('daily-sales-report-pdf');
-/** GENERACION DE REPORTES DE VENTAS EN EXCEL */
-Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel');
-Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel');
