@@ -12,7 +12,14 @@
                 @foreach ($settings as $index => $setting)
                     <tr wire:key="setting-field-{{ $setting->id }}">
                         <td>{{ $setting->column_name }}</td>
-                        <td> <input wire:model.lazy="settings.{{ $index }}.discount"  type="number" class="form-control"></td>
+                        <td> 
+                            <input wire:model.lazy="settings.{{ $index }}.discount"  type="number" class="@error('settings.{{ $index }}.discount') is-invalid @enderror form-control">
+                            @error('settings.{{ $index }}.discount')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong style="color:red!important">{{ $message }}</strong>
+                                </span>
+                            @enderror
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

@@ -11,6 +11,15 @@ class EditUser extends Component
 {
     public $role, $user, $name, $address, $phone, $business, $email;
 
+    protected $messages = [
+        'name.required' => 'El nombre es requerido.',
+        'address.required' => 'La dirección es requerida.',
+        'phone.required' => 'El telefono es requerido.',
+        'business.required' => 'El nombre de la tienda es requerido.',
+        'email.required' => 'El correo electronico es requerido.',
+        'email.unique' => 'El correo electronico ya existe.',
+    ];
+    
     public function mount($role, $user_id) { 
         $this->role = $role;
         $this->user = User::where('id', $user_id)->first();
@@ -27,6 +36,14 @@ class EditUser extends Component
     }
 
     public function update() {
+        $this->validate([
+            'name' => 'required',
+            'address' => 'required',
+            'phone' => 'required',
+            'business' => '',
+            'email' => 'required|email|unique:users,email,'.$this->user->id,
+        ]);
+
         try {
 
             $this->user->slug = Str::slug($this->name);

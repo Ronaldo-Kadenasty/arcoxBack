@@ -14,6 +14,10 @@ class EditCategory extends Component
 
     public $category, $name, $description, $image, $tempImg;
 
+    protected $messages = [
+        'name.required' => 'El nombre es requerido.',
+        'description.required' => 'La descripción es requerida.',
+    ];
 
     public function mount($category_id) { 
         $this->category = Category::where('id', $category_id)->first();
@@ -57,10 +61,7 @@ class EditCategory extends Component
                 }   
             }
 
-
-            
             $this->category->update();
-
             
             return redirect('categories');
 

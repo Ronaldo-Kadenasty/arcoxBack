@@ -51,7 +51,7 @@ class SalesReports extends Component
         }
 
 
-        $sales =  Sale::where('status', 'paid')->where(function($query) {
+        $sales =  Sale::with('client')->where('status', 'paid')->where(function($query) {
             if($this->user_id) {
                 $query->where('seller_id', $this->user_id);
             }

@@ -15,6 +15,17 @@ class AddProduct extends Component
 
     public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image;
     
+    protected $messages = [
+        'name.required' => 'El nombre es requerido.',
+        'description.required' => 'La descripción es requerida.',
+        'stock.required' => 'La cantidad es requerida.',
+        'barcode.required' => 'La código de barras es requerido.',
+        'net_cost.required' => 'El costo neto es requerido.',
+        'price.required' => 'El precio es requerido.',
+        'category_id.required' => 'La categoria es requerida.',
+        'image.required' => 'La imagen es requerida.',
+    ];
+
     public function render()
     {
         $categories =  Category::all();
@@ -54,8 +65,6 @@ class AddProduct extends Component
                 $product->image = 'images_products/'.$filename;
                
             }   
-        
-            
 
             $product->save();
             

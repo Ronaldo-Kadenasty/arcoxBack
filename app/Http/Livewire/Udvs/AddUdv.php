@@ -9,7 +9,7 @@ use Throwable;
 
 class AddUdv extends Component
 {
-    public $travel_route, $car_registration_number, $seller_id;
+    public $travel_route, $car_registration_number, $seller_id, $name;
     
     public function render()
     {
@@ -20,8 +20,16 @@ class AddUdv extends Component
     }
 
     public function save() {
+        $this->validate([
+            'name' => 'required',
+            'seller_id' => 'required',
+            'travel_route' => 'required',
+            'car_registration_number' => 'required',
+        ]);
+
         try {
             $udv = new Udv;
+            $udv->name = $this->name;
             $udv->seller_id = $this->seller_id;
             $udv->travel_route = $this->travel_route;
             $udv->car_registration_number = $this->car_registration_number;
@@ -30,7 +38,13 @@ class AddUdv extends Component
             return redirect('udvs');
 
         } catch (Throwable $th) {
-            dd($th);
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al crear la Unidad de venta",
+                'component' => 'app\Http\Livewire\Udvs\AddUdv.php',
+                'function' => "update",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al crear la Unidad de venta");  
         }
         
     }

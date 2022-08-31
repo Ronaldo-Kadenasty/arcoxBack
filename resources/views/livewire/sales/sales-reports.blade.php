@@ -31,7 +31,7 @@
         </div>
     
         <div class="col-auto d-flex align-items-end">
-            <button type="button" wire:click="resetFilters" class="btn btn-primary">Resetear filtros</button>
+            <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
        
         @if($reportType == '1' && $from && $to)
@@ -43,10 +43,10 @@
             </div>
         @else 
             <div class="col-auto d-flex align-items-end">
-                <a href="{{ route('daily-sales-report-pdf', $reportType) }}" target="_blank" class="btn btn-primary">Exportar PDF</a>
+                <a href="{{ route('daily-sales-report-pdf', $reportType) }}" target="_blank" class="btn btn-primary">PDF <i class="fas fa-file-export"></i></a>
             </div>
             <div class="col-auto d-flex align-items-end">
-                <a href="{{ route('daily-sales-report-excel', $reportType) }}" target="_blank" class="btn btn-primary">Exportar EXCEL</a>
+                <a href="{{ route('daily-sales-report-excel', $reportType) }}" target="_blank" class="btn btn-primary">EXCEL <i class="fas fa-file-export"></i></a>
             </div>
         @endif
        
@@ -60,25 +60,33 @@
         <table class="table table-striped text-nowrap">
             <thead>
                 <th>Folio</th>
+                <th>Cliente</th>
                 <th>Total</th>
                 <th>Articulos</th>
                 <th>Fecha</th>
-                <th></th>
+                <th>Detalles</th>
             </thead>
             <tbody>
                 @if (count($sales) <= 0)
                     <tr>
-                        <td colspan="4">No se encontraron ventas en el rango de fechas seleccionado</td>
+                        <td colspan="5">No se encontraron ventas en el rango de fechas seleccionado</td>
                     </tr>
                 @else
                     @foreach ($sales as $sale)
                         <tr>
                             <td>{{ $sale->id }}</td>
+                            <td>
+                                @if ($sale->client)
+                                    {{ $sale->client->name }}
+                                @else
+                                    Anonimo
+                                @endif
+                            </td>
                             <td>${{ number_format($sale->total, 2) }}</td>
                             <td>{{ $sale->items }}</td>
                             <td>{{ $sale->created_at }}</td>
                             <td>
-                                <button wire:click.prevent="viewDetails({{ $sale }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#saleDetail">Ver detalle</button>
+                                <button wire:click.prevent="viewDetails({{ $sale }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#saleDetail"><i class="fas fa-info-circle"></i></button>
                             </td>
                         </tr>
                     @endforeach 

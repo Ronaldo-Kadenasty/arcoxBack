@@ -15,6 +15,17 @@ class EditProduct extends Component
 
     public $product, $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image, $tempImg;
 
+    protected $messages = [
+        'name.required' => 'El nombre es requerido.',
+        'description.required' => 'La descripción es requerida.',
+        'stock.required' => 'La cantidad es requerida.',
+        'barcode.required' => 'La código de barras es requerido.',
+        'net_cost.required' => 'El costo neto es requerido.',
+        'price.required' => 'El precio es requerido.',
+        'category_id.required' => 'La categoria es requerida.',
+        'image.required' => 'La imagen es requerida.',
+    ];
+
     public function mount($product_id) { 
         $this->product = Product::where('id', $product_id)->first();
         $this->name = $this->product->name;
@@ -34,7 +45,6 @@ class EditProduct extends Component
         return view('livewire.products.edit-product', compact('categories'));
     }
 
-
     public function update() {
         $this->validate([
             'name' => 'required',
@@ -51,6 +61,7 @@ class EditProduct extends Component
             $this->product->name = $this->name;
             $this->product->description = $this->description;
             $this->product->stock = $this->stock;
+            $this->product->barcode = $this->barcode;
             $this->product->net_cost = $this->net_cost;
             $this->product->price = $this->price;
             $this->product->category_id = $this->category_id;

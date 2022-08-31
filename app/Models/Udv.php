@@ -27,5 +27,9 @@ class Udv extends Model
     public function products() {
         return $this->hasMany(UdvProduct::class);
     }
+    
+    public function cargoDetails() {
+        return $this->hasMany(CargoDetail::class);
+    }
 
 }

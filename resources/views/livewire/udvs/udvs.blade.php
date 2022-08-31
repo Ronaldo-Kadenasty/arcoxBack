@@ -17,29 +17,33 @@
             </select>
         </div>
         <div class="col-auto d-flex align-items-end">
-            <button type="button" wire:click="resetFilters" class="btn btn-primary">Resetear filtros</button>
+            <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
         <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-udv') }}" class="btn btn-primary">Agregar unidad de venta</a>
+            <a href="{{ route('add-udv') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
         </div>
     </form>
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
             <thead>
                 <th>Vendedor</th>
+                <th>Nombre UDV</th>
                 <th>Ruta</th>
                 <th>Numero de placas</th>
                 <th>Editar</th>
                 <th>Inventario</th>
+                <th>Historial de Carga</th>
             </thead>
             <tbody>
                 @foreach ($udvs as $udv)
                     <tr>
                         <td>{{ $udv->seller->name }}</td>
+                        <td>{{ $udv->name }}</td>
                         <td>{{ $udv->travel_route }}</td>
                         <td>{{ $udv->car_registration_number }}</td>
-                        <td> <a href="{{ route('edit-udv', $udv->id) }}" class="btn btn-primary">Editar Unidad</a></td>
-                        <td> <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Inventario</a></td>
+                        <td> <a href="{{ route('edit-udv', $udv->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
+                        <td> <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Ver</a></td>
+                        <td> <a href="{{ route('cargo-details', $udv->id) }}" class="btn btn-primary">Ver</a></td>
                     </tr>
                 @endforeach
             </tbody>

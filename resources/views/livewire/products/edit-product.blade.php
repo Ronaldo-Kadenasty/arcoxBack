@@ -3,9 +3,6 @@
         <h1 class="text-center">EDITAR PRODUCTO</h1>
     </div>
     <form wire:submit.prevent="update" class="row col-12 d-flex justify-content-start" enctype="multipart/form-data">
-        <div class="col-12 col-md-12 mb-4">
-            {!! DNS1D::getBarcodeHTML('01234567891', 'UPCA') !!}  
-        </div>
         <div class="col-12 col-md-6">
             <label for="category">Categoría</label>
             <select wire:model="category_id" class="@error('category_id') is-invalid @enderror form-control">
@@ -38,7 +35,7 @@
                 </span>
             @enderror
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <label for="stock">Cantidad</label>
             <input wire:model="stock" type="number" class="@error('stock') is-invalid @enderror form-control" placeholder="Cantidad de producto">
             @error('stock')
@@ -47,7 +44,16 @@
                 </span>
             @enderror
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
+            <label for="barcode">Código de barras</label>
+            <input wire:model="barcode" type="text" class="@error('barcode') is-invalid @enderror form-control" placeholder="Código de barras">
+            @error('barcode')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div>
+        <div class="col-12 col-md-3">
             <label for="net_cost">Costo neto</label>
             <input wire:model="net_cost" type="number" class="@error('net_cost') is-invalid @enderror form-control" placeholder="Costo neto del producto">
             @error('net_cost')
@@ -56,7 +62,7 @@
                 </span>
             @enderror
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <label for="price">Precio</label>
             <input wire:model="price" type="number" class="@error('price') is-invalid @enderror form-control" placeholder="Precio de producto">
             @error('price')
@@ -65,7 +71,7 @@
                 </span>
             @enderror
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <label for="image">Imagen</label>
             <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">
             @error('image')

@@ -32,16 +32,18 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app'),
-            'throw' => false,
+            // 'root' => storage_path('app'),
+            'root' => public_path(),
+            // 'throw' => false,
         ],
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            // 'root' => storage_path('app/public'),
+            // 'url' => env('APP_URL').'/storage',
+            'url' => env('DOMAIN','domain'),
             'visibility' => 'public',
-            'throw' => false,
+            // 'throw' => false,
         ],
 
         's3' => [

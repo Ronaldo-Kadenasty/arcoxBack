@@ -12,7 +12,6 @@ use Livewire\WithPagination;
 use Darryldecode\Cart\Facades\CartFacade as Cart;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redirect;
 use Throwable;
 
 class Sales extends Component
@@ -260,6 +259,8 @@ class Sales extends Component
             $this->change = 0;
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->client = null;
+            $this->phone = null;
             $this->dispatchBrowserEvent('success', 'Venta registrada con exito');
             // $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
         } catch (Throwable $th) {

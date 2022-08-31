@@ -4,9 +4,6 @@
             <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value)" type="text" class="form-control text-center" placeholder="Cargar producto">
         </div>
     </div>
-    {{-- <div class="col-12 col-md-12 mb-1">
-        @include('livewire.sales.partials.client')
-    </div> --}}
     <div class="col-12 col-md-8">
         
         <div class="card col-12">
@@ -16,12 +13,12 @@
                         <table class="table table-striped text-nowrap">
                             <thead>
                             <tr>
-                                    <th></th>
-                                    <th>Nombre</th>
-                                    <th>Precio</th>
-                                    <th>Cant.</th>
-                                    <th>Importe</th>
-                                    <th>Acciones</th>
+                                <th></th>
+                                <th>Nombre</th>
+                                <th>Precio</th>
+                                <th>Cant.</th>
+                                <th>Importe</th>
+                                <th>Acciones</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -30,7 +27,7 @@
                                         <td>
                                             @if (count($item->attributes) > 0)
                                                 <span>
-                                                    <img src="{{ asset('products/'. $item->attributes->image) }}" alt="producto" height="90" width="90" class="rounded"/>
+                                                    <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50" width="50" class="rounded"/>
                                                 </span>
                                             @endif
                                         </td>
@@ -43,9 +40,9 @@
                                             ${{ number_format(($item->price * $item->quantity), 2) }}
                                         </td>
                                         <td>
-                                            <button class="btn btn-secondary" wire:click="removeItem({{ $item->id }})">Eliminar</button>
-                                            <button class="btn btn-secondary" wire:click="decreaseQuantity({{ $item->id }})">Decrementar</button>
-                                            <button class="btn btn-secondary" wire:click="increaseQuantity({{ $item->id }})">Incrementar</button>
+                                            <button class="btn btn-danger" wire:click="removeItem({{ $item->id }})"><i class="fas fa-trash"></i></button>
+                                            <button class="btn btn-primary" wire:click="decreaseQuantity({{ $item->id }})"><i class="fas fa-minus"></i></button>
+                                            <button class="btn btn-primary" wire:click="increaseQuantity({{ $item->id }})"><i class="fas fa-plus"></i></button>
                                         </td>
                                     </tr>
                                 @endforeach

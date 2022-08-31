@@ -17,10 +17,10 @@
             </select>
         </div>
         <div class="col-auto d-flex align-items-end">
-            <button type="button" wire:click="resetFilters" class="btn btn-primary">Resetear filtros</button>
+            <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
         <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-product') }}" class="btn btn-primary">Agregar producto</a>
+            <a href="{{ route('add-product') }}" class="btn btn-primary">Crear<i class="fas fa-plus"></i></a>
         </div>
     </form>
     <div class="table-responsive">
@@ -35,8 +35,8 @@
                 <th>Costo neto</th>
                 <th>Precio</th>
                 <th>Mermas totales</th>
-                <th></th>
-                <th></th>
+                <th>Editar</th>
+                <th>Mermas</th>
             </thead>
             <tbody>
                 @foreach ($products as $product)
@@ -52,8 +52,8 @@
                         <td>{{ $product->net_cost }}</td>
                         <td>{{ $product->price }}</td>
                         <td>{{ $product->losses->sum('loss') }}</td>
-                        <td> <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary">Editar producto</a></td>
-                        <td> <a href="{{ route('losses', $product->id) }}" class="btn btn-primary">Mermas</a></td>
+                        <td> <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
+                        <td> <a href="{{ route('losses', $product->id) }}" class="btn btn-primary">Ver</a></td>
                     </tr>
                 @endforeach
             </tbody>

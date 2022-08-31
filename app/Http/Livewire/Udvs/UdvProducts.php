@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Udvs;
 
+use App\Models\CargoDetail;
 use App\Models\Product;
 use App\Models\Udv;
 use App\Models\UdvProduct;
@@ -212,11 +213,11 @@ class UdvProducts extends Component
      
         try {
             $items = Cart::getContent();
-            if($this->udv->products->isNotEmpty()) { 
+            if($this->udv->products->isNotEmpty()) { // actualiza un producto en el inventario de udv
                 foreach($items as $item) {
                     $product = Product::find($item->id);
                     $old_item = UdvProduct::where('barcode', $item->attributes->barcode)->where('udv_id', $this->udv->id)->first();
-                    if($old_item == null || empty($old_item)) {
+                    if($old_item == null || empty($old_item)) { // no existe el producto y lo crea
                         UdvProduct::create([
                             'old_product_id' => $product->id,
                             'slug' => $product->slug,
@@ -232,7 +233,15 @@ class UdvProducts extends Component
     
                         $product->stock = $product->stock - $item->quantity;
                         $product->save();
-                    } else {
+
+                        CargoDetail::create([
+                            'total' => ($item->quantity * $product->price),
+                            'items' => $item->quantity,
+                            'product_id' => $product->id,
+                            'udv_id' => $this->udv->id,
+                        ]);
+                        
+                    } else { // actualiza un producto existente
                         $rest = $item->quantity - $old_item->stock;
 
                         $old_item->stock = $item->quantity;
@@ -240,11 +249,20 @@ class UdvProducts extends Component
     
                         $product->stock = $product->stock - $rest;
                         $product->save();
+
+                        if($rest > 0) { // si se agregaron productos
+                            CargoDetail::create([
+                                'total' => ($rest * $product->price),
+                                'items' => $rest,
+                                'product_id' => $product->id,
+                                'udv_id' => $this->udv->id,
+                            ]);
+                        }
                     }
                    
                 }
             } else {
-                foreach($items as $item) {
+                foreach($items as $item) {  // crea un nuevo producto en el inventario de udv
                     $product = Product::find($item->id);
                     UdvProduct::create([
                         'old_product_id' => $product->id,
@@ -261,6 +279,13 @@ class UdvProducts extends Component
 
                     $product->stock = $product->stock - $item->quantity;
                     $product->save();
+
+                    CargoDetail::create([
+                        'total' => ($item->quantity * $product->price),
+                        'items' => $item->quantity,
+                        'product_id' => $product->id,
+                        'udv_id' => $this->udv->id,
+                    ]);
                 }
             }
 

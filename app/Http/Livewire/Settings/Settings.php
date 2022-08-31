@@ -16,8 +16,8 @@ class Settings extends Component
     public $settings;
     // Reglas de validaciones para actualizar datos de las cuentas
     protected $rules = [
-        'settings.*.column_name' => '',
-        'settings.*.discount' => '',
+        'settings.*.column_name' => 'required',
+        'settings.*.discount' => 'required',
     ];
 
     public function mount() {
@@ -38,7 +38,13 @@ class Settings extends Component
             }
             $this->dispatchBrowserEvent('success', 'Información actualizada');
         }  catch (Throwable $th) {
-            dd($th);
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al editar la configuración",
+                'component' => 'app\Http\Livewire\Settings\Settings.php',
+                'function' => "update",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al editar la configuración"); 
         };
     }
 }

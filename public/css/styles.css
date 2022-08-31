@@ -2,3 +2,17 @@
     flex-direction: column!important;
     padding: 0;
 }
+
+/* Track */
+::-webkit-scrollbar-track {
+    background: #fff;
+}
+/* Handle */
+::-webkit-scrollbar-thumb {
+    background: #888;
+    width: 1px !important;
+}
+/* Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}

@@ -14,6 +14,11 @@ class AddCategory extends Component
 
     public $name, $description, $image;
 
+    protected $messages = [
+        'name.required' => 'El nombre es requerido.',
+        'description.required' => 'La descripción es requerida.',
+    ];
+
     public function render()
     {
         return view('livewire.categories.add-category');
@@ -29,6 +34,7 @@ class AddCategory extends Component
             $category = new Category;
             $category->slug = Str::slug($this->name);
             $category->name = $this->name;
+            $category->description = $this->description;
 
             if(isset($this->image)) {
                 $file = $this->image;
@@ -40,8 +46,6 @@ class AddCategory extends Component
                
             }   
         
-            
-
             $category->save();
             
             return redirect('categories');

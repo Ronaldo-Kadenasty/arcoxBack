@@ -2,26 +2,50 @@
     <div class="col-12">
         <h1 class="text-center">AGREGAR UNIDAD DE VENTA</h1>
     </div>
-    <form class="row col-12 d-flex justify-content-start">
+    <form wire:submit.prevent="save" class="row col-12 d-flex justify-content-start">
+        <div class="col-12 col-md-6">
+            <label for="name">Nombre UDV</label>
+            <input wire:model="name" type="text" class="@error('name') is-invalid @enderror form-control" placeholder="Nombre de la unidad">
+             @error('name')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div>
         <div class="col-12 col-md-6">
             <label for="seller_id">Vendedor</label>
-            <select wire:model="seller_id" class="form-control">
+            <select wire:model="seller_id" class="@error('seller_id') is-invalid @enderror form-control">
                 <option value="" selected>Seleccione una opcion</option>
                 @foreach ($users as $user)
                     <option value="{{ $user->id }}">{{ $user->name }}</option>
                 @endforeach
             </select>
+             @error('seller_id')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
         </div>
         <div class="col-12 col-md-6">
             <label for="travel_route">Ruta</label>
-            <input wire:model="travel_route" type="text" class="form-control" placeholder="Ruta de la unidad">
+            <input wire:model="travel_route" type="text" class="@error('travel_route') is-invalid @enderror form-control" placeholder="Ruta de la unidad">
+             @error('travel_route')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
         </div>
         <div class="col-12 col-md-6">
             <label for="car_registration_number">No. de placas</label>
-            <input wire:model="car_registration_number" type="text" class="form-control" placeholder="No. de placas">
+            <input wire:model="car_registration_number" type="text" class="@error('car_registration_number') is-invalid @enderror form-control" placeholder="No. de placas">
+             @error('car_registration_number')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
         </div>
         <div class="col-12 d-flex justify-content-center mt-4">
-            <button type="submit" wire:click="save" wire:target="save" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
+            <button type="submit" wire:target="save" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
                 <span wire:target="save" wire:loading.remove >Guardar</span>
                 <div wire:target="save" wire:loading class="mx-auto">
                     <div class="spinner-border" role="status">

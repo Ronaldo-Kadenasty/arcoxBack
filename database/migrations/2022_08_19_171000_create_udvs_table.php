@@ -15,6 +15,7 @@ return new class extends Migration
     {
         Schema::create('udvs', function (Blueprint $table) {
             $table->bigIncrements('id');
+            $table->string('name');
             $table->string('travel_route')->nullable()->default(null);
             $table->string('car_registration_number')->nullable()->default(null);
             $table->unsignedBigInteger('seller_id');

@@ -16,6 +16,7 @@ use App\Http\Livewire\Sales\Sales;
 use App\Http\Livewire\Sales\SalesReports;
 use App\Http\Livewire\Settings\Settings;
 use App\Http\Livewire\Udvs\AddUdv;
+use App\Http\Livewire\Udvs\CargoDetails;
 use App\Http\Livewire\Udvs\EditUdv;
 use App\Http\Livewire\Udvs\UdvProducts;
 use App\Http\Livewire\Udvs\Udvs;
@@ -37,7 +38,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect('/login');
 });
 
 Route::middleware([
@@ -73,6 +74,7 @@ Route::middleware([
     Route::get('/add-udv', AddUdv::class)->name('add-udv');
     Route::get('/edit-udv/{udv_id}', EditUdv::class)->name('edit-udv');
     Route::get('/udv-products/{udv_id}', UdvProducts::class)->name('udv-products');
+    Route::get('/cargo-details/{udv_id}', CargoDetails::class)->name('cargo-details');
     /** RUTAS PARA CONFIGURACIONES EXTRAS DEL SISTEMA */
     Route::get('/settings', Settings::class)->name('settings');
     /** RUTAS PARA DATOS DE PROVEEDORES */

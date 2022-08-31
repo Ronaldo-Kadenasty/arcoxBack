@@ -18,11 +18,11 @@
             <input wire:model="name" type="text" class="form-control" placeholder="Nombre">
         </div>
         <div class="col-auto d-flex align-items-end">
-            <button type="button" wire:click="resetFilters" class="btn btn-primary">Resetear filtros</button>
+            <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
         <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-user', $this->role) }}" class="btn btn-primary">Agregar 
-                @if ($this->role == 'Administrator')
+            <a href="{{ route('add-user', $this->role) }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i> 
+                {{-- @if ($this->role == 'Administrator')
                     Administrador
                 @elseif($this->role == 'Client')
                     Cliente
@@ -30,7 +30,7 @@
                     Vendedor
                 @elseif($this->role == 'General Manager')
                     Gerente
-                @endif
+                @endif --}}
             </a>
         </div>
     </form>
@@ -53,8 +53,8 @@
                         <td class="text-wrap">{{ $user->address }}</td>
                         <td>{{ $user->phone }}</td>
                         <td>{{ $user->business }}</td>
-                        <td> <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Generar QR</a></td>
-                        <td> <a href="{{ route('edit-user', [$this->role, $user->id]) }}" class="btn btn-primary">Editar</a></td>
+                        <td> <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Ver</a></td>
+                        <td> <a href="{{ route('edit-user', [$this->role, $user->id]) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
                     </tr>
                 @endforeach
             </tbody>

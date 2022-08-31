@@ -12,6 +12,11 @@ class Losses extends Component
 {
     public $product, $loss, $concept;
 
+    protected $messages = [
+        'loss.required' => 'El cantidad de merma es requerida.',
+        'concept.required' => 'Los detalles son requeridos.',
+    ];
+
     public function mount($product_id) {
         $this->product = Product::find($product_id); 
     }

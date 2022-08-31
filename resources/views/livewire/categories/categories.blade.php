@@ -4,7 +4,7 @@
     </div>
     <form class="row g-3">
         <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-category') }}" class="btn btn-primary">Agregar categoría</a>
+            <a href="{{ route('add-category') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
         </div>
     </form>
     <div class="table-responsive">
@@ -23,7 +23,7 @@
                         </td>
                         <td>{{ $category->name }}</td>
                         <td class="text-wrap">{{ $category->description }}</td>
-                        <td> <a href="{{ route('edit-category', $category->id) }}" class="btn btn-primary">Editar categoría</a></td>
+                        <td> <a href="{{ route('edit-category', $category->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
                     </tr>
                 @endforeach
             </tbody>
