@@ -16,9 +16,11 @@ return new class extends Migration
         Schema::create('losses', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->unsignedBigInteger('product_id');
+            $table->unsignedBigInteger('udv_id')->nullable()->default(null);
             $table->integer('loss');
             $table->text('concept');
             $table->foreign('product_id')->references('id')->on('products')->onDelete('cascade');
+            $table->foreign('udv_id')->references('id')->on('udvs')->onDelete('cascade');
             $table->timestamps();
         });
     }

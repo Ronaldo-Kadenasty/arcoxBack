@@ -72,6 +72,20 @@
             @enderror
         </div>
         <div class="col-12 col-md-3">
+            <label for="provider_id">Proveedor</label>
+            <select wire:model="provider_id" class="@error('provider_id') is-invalid @enderror form-control">
+                <option value="" selected>Selecciona un proveedor</option>
+                @foreach ($providers as $provider)
+                    <option value="{{ $provider->id }}">{{ $provider->name }}</option>
+                @endforeach
+            </select>
+            @error('provider_id')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div>
+        <div class="col-12 col-md-3">
             <label for="image">Imagen</label>
             <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">
             @error('image')
@@ -82,7 +96,7 @@
         </div>
        
         <div class="col-12 d-flex justify-content-center mt-4">
-            <button type="submit" wire:target="update" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
+            <button type="submit" wire:target="update, image" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
                 <span wire:target="update" wire:loading.remove >Actualizar</span>
                 <div wire:target="update" wire:loading class="mx-auto">
                     <div class="spinner-border" role="status">

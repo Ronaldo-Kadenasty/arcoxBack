@@ -28,5 +28,10 @@ class Product extends Model
     public function category() {
         return $this->belongsTo(Category::class);
     }
+
+    // Relacion uno a uno inversa
+    public function provider() {
+        return $this->belongsTo(Providers::class);
+    }
     
 }

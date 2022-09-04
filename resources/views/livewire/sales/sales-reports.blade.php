@@ -33,7 +33,7 @@
         <div class="col-auto d-flex align-items-end">
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
-       
+        @can('Exportar reporte de ventas')
         @if($reportType == '1' && $from && $to)
             <div class="col-auto d-flex align-items-end">
                 <a href="{{ route('sales-report-by-date-pdf', [$reportType, $from, $to]) }}" target="_blank" class="btn btn-success">Exportar PDF</a>
@@ -49,6 +49,7 @@
                 <a href="{{ route('daily-sales-report-excel', $reportType) }}" target="_blank" class="btn btn-primary">EXCEL <i class="fas fa-file-export"></i></a>
             </div>
         @endif
+        @endcan
        
     </form>
     <div class="col-12">

@@ -22,4 +22,8 @@ class Loss extends Model
     public function product() {
         return $this->belongsTo(Product::class);
     }
+    // Relacion uno a uno inversa
+    public function udv() {
+        return $this->belongsTo(Udv::class);
+    }
 }

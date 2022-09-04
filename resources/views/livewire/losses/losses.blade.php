@@ -21,6 +21,20 @@
                 </span>
             @enderror
         </div>
+        <div class="col-12">
+            <label for="udv_id">Unidad de venta (solo si la merma pertenece a una UDV)</label>
+            <select wire:model="udv_id" class="@error('udv_id') is_invalid @enderror form-control">
+                <option value="" selected>Selecciona una unidad de ventas</option>
+                @foreach ($udvs as $udv)
+                    <option value="{{ $udv->id }}">{{ $udv->name }}</option>                        
+                @endforeach
+            </select>
+            @error('udv_id')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div>
   
        
         <div class="col-12 d-flex justify-content-center mt-4">
@@ -40,6 +54,7 @@
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
             <thead>
+                <th>UDV</th>
                 <th>Producto</th>
                 <th>Cantidad</th>
                 <th>Concepto</th>
@@ -48,6 +63,11 @@
             <tbody>
                 @foreach ($losses as $loss)
                     <tr>
+                        <td>
+                            @if ($loss->udv)
+                            {{ $loss->udv->name }}
+                            @endif
+                        </td>
                         <td>{{ $product->name }}</td>
                         <td>{{ $loss->loss }}</td>
                         <td>{{ $loss->concept }}</td>

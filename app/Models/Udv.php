@@ -20,16 +20,21 @@ class Udv extends Model
 
 
     /** Relaciones uno a uno inversa */
-    public function seller() { 
+    public function seller() { // Vendedor
         return $this->belongsTo(User::class, 'seller_id');
     }
 
-    public function products() {
+    /** Relaciones uno a muchos inversa */
+    public function products() { //Inventario
         return $this->hasMany(UdvProduct::class);
     }
     
-    public function cargoDetails() {
+    public function cargoDetails() { //Historial de cargamentos
         return $this->hasMany(CargoDetail::class);
+    }
+
+    public function losses() { //Mermas de la unidad
+        return $this->hasMany(Loss::class);
     }
 
 }

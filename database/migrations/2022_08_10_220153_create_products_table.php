@@ -23,11 +23,13 @@ return new class extends Migration
             $table->string('barcode');
             $table->decimal('net_cost',10,2);
             $table->decimal('price',10,2);
-            $table->integer('alerts');
+            $table->decimal('last_price',10,2)->default(0);
             $table->string('image')->nullable()->default(null);
             $table->unsignedBigInteger('category_id');
+            $table->unsignedBigInteger('provider_id')->nullable()->default(null);
 
             $table->foreign('category_id')->references('id')->on('categories')->onDelete('cascade');
+            $table->foreign('provider_id')->references('id')->on('providers')->onDelete('cascade');
             $table->timestamps();
         });
     }

@@ -11,6 +11,8 @@ use App\Http\Livewire\Losses\Losses;
 use App\Http\Livewire\Products\AddProduct;
 use App\Http\Livewire\Products\EditProduct;
 use App\Http\Livewire\Products\Products;
+use App\Http\Livewire\Providers\AddProvider;
+use App\Http\Livewire\Providers\EditProvider;
 use App\Http\Livewire\Providers\Providers;
 use App\Http\Livewire\Sales\Sales;
 use App\Http\Livewire\Sales\SalesReports;
@@ -57,39 +59,41 @@ Route::middleware([
     Route::get('/add-user/{role}', AddUser::class)->name('add-user');
     Route::get('/edit-user/{role}/{user_id}', EditUser::class)->name('edit-user');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR PRODUCTOS */
-    Route::get('/products', Products::class)->name('products');
-    Route::get('/add-product', AddProduct::class)->name('add-product');
-    Route::get('/edit-product/{product_id}', EditProduct::class)->name('edit-product');
+    Route::get('/products', Products::class)->name('products')->middleware('can:Ver productos');
+    Route::get('/add-product', AddProduct::class)->name('add-product')->middleware('can:Crear productos');
+    Route::get('/edit-product/{product_id}', EditProduct::class)->name('edit-product')->middleware('can:Editar productos');
     /** RUTAS PARA GENERAR VENTAS DE PRODUCTOS Y CONSULTAS DE CORTE DE CAJA */
-    Route::get('/sales', Sales::class)->name('sales');
-    Route::get('/sales-reports', SalesReports::class)->name('sales-reports');
+    Route::get('/sales', Sales::class)->name('sales')->middleware('can:Venta de productos');
+    Route::get('/sales-reports', SalesReports::class)->name('sales-reports')->middleware('can:Historial de ventas');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR CATEGORIAS */
-    Route::get('/categories', Categories::class)->name('categories');
-    Route::get('/add-category', AddCategory::class)->name('add-category');
-    Route::get('/edit-category/{category_id}', EditCategory::class)->name('edit-category');
+    Route::get('/categories', Categories::class)->name('categories')->middleware('can:Ver categorias');
+    Route::get('/add-category', AddCategory::class)->name('add-category')->middleware('can:Crear categorias');
+    Route::get('/edit-category/{category_id}', EditCategory::class)->name('edit-category')->middleware('can:Editar categorias');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR DENOMINACIONES */
     Route::get('/denominations', Denominations::class)->name('denominations');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR UNIDADES DE VENTA MOVILES */
-    Route::get('/udvs', Udvs::class)->name('udvs');
-    Route::get('/add-udv', AddUdv::class)->name('add-udv');
-    Route::get('/edit-udv/{udv_id}', EditUdv::class)->name('edit-udv');
-    Route::get('/udv-products/{udv_id}', UdvProducts::class)->name('udv-products');
-    Route::get('/cargo-details/{udv_id}', CargoDetails::class)->name('cargo-details');
+    Route::get('/udvs', Udvs::class)->name('udvs')->middleware('can:Ver udvs');
+    Route::get('/add-udv', AddUdv::class)->name('add-udv')->middleware('can:Crear udvs');
+    Route::get('/edit-udv/{udv_id}', EditUdv::class)->name('edit-udv')->middleware('can:Editar udvs');
+    Route::get('/udv-products/{udv_id}', UdvProducts::class)->name('udv-products')->middleware('can:Ver productos');
+    Route::get('/cargo-details/{udv_id}', CargoDetails::class)->name('cargo-details')->middleware('can:Historial de carga udvs');
     /** RUTAS PARA CONFIGURACIONES EXTRAS DEL SISTEMA */
-    Route::get('/settings', Settings::class)->name('settings');
+    Route::get('/settings', Settings::class)->name('settings')->middleware('can:Editar configuracion');
     /** RUTAS PARA DATOS DE PROVEEDORES */
-    Route::get('/providers', Providers::class)->name('providers');
-    /** RUTAS PARA DATOS DE PROVEEDORES */
-    Route::get('/losses/{product_id}', Losses::class)->name('losses');
+    Route::get('/providers', Providers::class)->name('providers')->middleware('can:Ver proveedores');
+    Route::get('/add-provider', AddProvider::class)->name('add-provider')->middleware('can:Crear proveedores');
+    Route::get('/edit-provider/{provider_id}', EditProvider::class)->name('edit-provider')->middleware('can:Editar proveedores');
+    /** RUTAS PARA MERMAS */
+    Route::get('/losses/{product_id}', Losses::class)->name('losses')->middleware('can:Agregar mermas');
 
 
     /** GENERACION DE QRS DE CLIENTE */
     Route::get('qrcode/{user_id}', [QRController::class, 'generateQrCode'])->name('generateQr');
     /** GENERACION DE REPORTES DE VENTAS EN PDF */
-    Route::get('sales-report-by-date-pdf/{reportType}/{from}/{to}', [ExportController::class, 'exportPDF'])->name('sales-report-by-date-pdf');
-    Route::get('daily-sales-report-pdf/{reportType}', [ExportController::class, 'exportPDF'])->name('daily-sales-report-pdf');
+    Route::get('sales-report-by-date-pdf/{reportType}/{from}/{to}', [ExportController::class, 'exportPDF'])->name('sales-report-by-date-pdf')->middleware('can:Exportar reporte de ventas');
+    Route::get('daily-sales-report-pdf/{reportType}', [ExportController::class, 'exportPDF'])->name('daily-sales-report-pdf')->middleware('can:Exportar reporte de ventas');
     /** GENERACION DE REPORTES DE VENTAS EN EXCEL */
-    Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel');
-    Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel');
+    Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel')->middleware('can:Exportar reporte de ventas');
+    Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel')->middleware('can:Exportar reporte de ventas');
 });
 

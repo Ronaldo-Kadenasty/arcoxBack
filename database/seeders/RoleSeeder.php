@@ -15,23 +15,212 @@ class RoleSeeder extends Seeder
      */
     public function run()
     {
-        Role::create([
+        $administrator = Role::create([
             'name' => 'Administrator',
         ]);
 
-        Role::create([
+        $administrator->syncPermissions([
+            //ESTATUS DE USUARIO
+            'Activo',
+
+            //PRDUCTOS
+            'Ver productos',
+            'Crear productos',
+            'Editar productos',
+            'Eliminar productos',
+
+            // CATEGORIAS
+            'Ver categorias',
+            'Crear categorias',
+            'Editar categorias',
+            'Eliminar categorias',
+
+            // VENTAS
+            'Venta de productos',
+            'Historial de ventas',
+            'Exportar reporte de ventas',
+
+            // UDVS
+            'Ver udvs',
+            'Crear udvs',
+            'Editar udvs',
+            'Eliminar udvs',
+            'Historial de carga udvs',
+
+            // CONFIGURACIÓN
+            'Editar configuracion',
+
+            // MERMAS
+            'Agregar mermas',
+
+            // PROVEEDORES
+            'Ver proveedores',
+            'Crear proveedores',
+            'Editar proveedores',
+            'Eliminar proveedores',
+
+            // VENDEDORES
+            'Ver vendedores',
+            'Crear vendedores',
+            'Editar vendedores',
+            'Eliminar vendedores',
+
+            // CLIENTES
+            'Ver clientes',
+            'Crear clientes',
+            'Editar clientes',
+            'Eliminar clientes',
+
+            // GERENTES
+            'Ver gerentes',
+            'Crear gerentes',
+            'Editar gerentes', 
+            'Eliminar gerentes',
+
+            // MENU USUARIOS
+            'Menu usuarios',
+
+        ]);
+
+        $fake_admin = Role::create([
             'name' => 'Fake Admin',
         ]);
+
+        $fake_admin->syncPermissions([
+            //ESTATUS DE USUARIO
+            'Activo',
+
+            //PRDUCTOS
+            'Ver productos',
+            'Crear productos',
+            'Editar productos',
+            'Eliminar productos',
+
+            // CATEGORIAS
+            'Ver categorias',
+            'Crear categorias',
+            'Editar categorias',
+            'Eliminar categorias',
+
+            // VENTAS
+            'Venta de productos',
+            'Historial de ventas',
+            'Exportar reporte de ventas',
+
+            // UDVS
+            'Ver udvs',
+            'Crear udvs',
+            'Editar udvs',
+            'Eliminar udvs',
+            'Historial de carga udvs',
+
+            // MERMAS
+            'Agregar mermas',
+
+            // PROVEEDORES
+            'Ver proveedores',
+            'Crear proveedores',
+            'Editar proveedores',
+            'Eliminar proveedores',
+
+            // VENDEDORES
+            'Ver vendedores',
+            'Crear vendedores',
+            'Editar vendedores',
+            'Eliminar vendedores',
+
+            // CLIENTES
+            'Ver clientes',
+            'Crear clientes',
+            'Editar clientes',
+            'Eliminar clientes',
+
+            // GERENTES
+            'Ver gerentes',
+            'Crear gerentes',
+            'Editar gerentes', 
+            'Eliminar gerentes',
+
+            // MENU USUARIOS
+            'Menu usuarios',
+
+        ]);
         
-        Role::create([
+        $general_manager = Role::create([
             'name' => 'General Manager',
         ]);
 
-        Role::create([
+        $general_manager->syncPermissions([
+            //ESTATUS DE USUARIO
+            'Activo',
+
+            //PRDUCTOS
+            'Ver productos',
+            'Crear productos',
+            'Editar productos',
+            'Eliminar productos',
+
+            // CATEGORIAS
+            'Ver categorias',
+            'Crear categorias',
+            'Editar categorias',
+            'Eliminar categorias',
+
+            // VENTAS
+            'Venta de productos',
+            'Historial de ventas',
+            'Exportar reporte de ventas',
+
+            // UDVS
+            'Ver udvs',
+            'Crear udvs',
+            'Editar udvs',
+            'Eliminar udvs',
+            'Historial de carga udvs',
+
+            // MERMAS
+            'Agregar mermas',
+
+            // PROVEEDORES
+            'Ver proveedores',
+            'Crear proveedores',
+            'Editar proveedores',
+            'Eliminar proveedores',
+
+            // VENDEDORES
+            'Ver vendedores',
+            'Crear vendedores',
+            'Editar vendedores',
+            'Eliminar vendedores',
+
+            // CLIENTES
+            'Ver clientes',
+            'Crear clientes',
+            'Editar clientes',
+            'Eliminar clientes',
+
+            // GERENTES
+            'Ver gerentes',
+            'Crear gerentes',
+            'Editar gerentes', 
+            'Eliminar gerentes',
+
+            // MENU USUARIOS
+            'Menu usuarios',
+
+        ]);
+
+        $seller = Role::create([
             'name' => 'Seller',
         ]);
 
-        Role::create([
+        $seller->syncPermissions([
+            //ESTATUS DE USUARIO
+            'Activo',
+
+        ]);
+
+        $client = Role::create([
             'name' => 'Client',
         ]);
 

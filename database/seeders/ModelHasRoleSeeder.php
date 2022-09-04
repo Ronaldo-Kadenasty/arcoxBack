@@ -21,10 +21,16 @@ class ModelHasRoleSeeder extends Seeder
             'model_id' => '1',
         ]);
 
-        ModelHasRole::create([ //Client
-            'role_id' => '5',
+        ModelHasRole::create([ //Gerente
+            'role_id' => '3',
             'model_type' => 'App\Models\User',
             'model_id' => '2',
+        ]);
+
+        ModelHasRole::create([ //Vendedor
+            'role_id' => '4',
+            'model_type' => 'App\Models\User',
+            'model_id' => '3',
         ]);
     }
 }

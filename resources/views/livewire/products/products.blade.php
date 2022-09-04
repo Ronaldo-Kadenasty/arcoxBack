@@ -19,9 +19,11 @@
         <div class="col-auto d-flex align-items-end">
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
-        <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-product') }}" class="btn btn-primary">Crear<i class="fas fa-plus"></i></a>
-        </div>
+        @can('Crear productos')
+            <div class="col-auto d-flex align-items-end">
+                <a href="{{ route('add-product') }}" class="btn btn-primary">Crear<i class="fas fa-plus"></i></a>
+            </div>
+        @endcan
     </form>
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
@@ -34,6 +36,7 @@
                 <th>Código de Barra</th>
                 <th>Costo neto</th>
                 <th>Precio</th>
+                <th>Proveedor</th>
                 <th>Mermas totales</th>
                 <th>Editar</th>
                 <th>Mermas</th>
@@ -51,9 +54,23 @@
                         <td>{{ $product->barcode }}</td>
                         <td>{{ $product->net_cost }}</td>
                         <td>{{ $product->price }}</td>
+                        <td>
+                            @if ($product->provider)
+                                <b>{{ $product->provider->name }}</b> <br>
+                                ${{ number_format($product->last_price, 2) }}
+                            @endif
+                        </td>
                         <td>{{ $product->losses->sum('loss') }}</td>
-                        <td> <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
-                        <td> <a href="{{ route('losses', $product->id) }}" class="btn btn-primary">Ver</a></td>
+                        <td> 
+                            @can('Editar productos')
+                            <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
+                            @endcan
+                        </td>
+                        <td> 
+                            @can('Agregar mermas')
+                            <a href="{{ route('losses', $product->id) }}" class="btn btn-primary">Ver</a>
+                            @endcan
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

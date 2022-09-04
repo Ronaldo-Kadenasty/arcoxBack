@@ -19,9 +19,11 @@
         <div class="col-auto d-flex align-items-end">
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
-        <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-udv') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
-        </div>
+        @can('Crear udvs')
+            <div class="col-auto d-flex align-items-end">
+                <a href="{{ route('add-udv') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
+            </div>
+        @endcan
     </form>
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
@@ -41,9 +43,21 @@
                         <td>{{ $udv->name }}</td>
                         <td>{{ $udv->travel_route }}</td>
                         <td>{{ $udv->car_registration_number }}</td>
-                        <td> <a href="{{ route('edit-udv', $udv->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
-                        <td> <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Ver</a></td>
-                        <td> <a href="{{ route('cargo-details', $udv->id) }}" class="btn btn-primary">Ver</a></td>
+                        <td> 
+                            @can('Editar udvs')
+                            <a href="{{ route('edit-udv', $udv->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
+                            @endcan
+                        </td>
+                        <td> 
+                            @can('Ver productos')
+                            <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Ver</a>
+                            @endcan
+                        </td>
+                        <td> 
+                            @can('Historial de carga udvs')
+                            <a href="{{ route('cargo-details', $udv->id) }}" class="btn btn-primary">Ver</a>
+                            @endcan
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

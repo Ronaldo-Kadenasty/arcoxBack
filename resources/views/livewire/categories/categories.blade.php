@@ -3,9 +3,11 @@
         <h1 class="text-center">CATEGORIAS</h1>
     </div>
     <form class="row g-3">
-        <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-category') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
-        </div>
+        @can('Crear categorias')
+            <div class="col-auto d-flex align-items-end">
+                <a href="{{ route('add-category') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
+            </div>
+        @endcan
     </form>
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
@@ -23,7 +25,11 @@
                         </td>
                         <td>{{ $category->name }}</td>
                         <td class="text-wrap">{{ $category->description }}</td>
-                        <td> <a href="{{ route('edit-category', $category->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
+                        <td> 
+                            @can('Editar categorias')
+                            <a href="{{ route('edit-category', $category->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
+                            @endcan
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

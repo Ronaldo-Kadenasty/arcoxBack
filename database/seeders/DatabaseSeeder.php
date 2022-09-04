@@ -22,10 +22,11 @@ class DatabaseSeeder extends Seeder
         // ]);
         $this->call(SettingSeeder::class);
         $this->call(UserSeeder::class);
+        $this->call(PermissionSeeder::class);
         $this->call(RoleSeeder::class);
         $this->call(ModelHasRoleSeeder::class);
         $this->call(CategorySeeder::class);
-        $this->call(ProductSeeder::class);
+        // $this->call(ProductSeeder::class);
         $this->call(DenominationSeeder::class);
     }
 }

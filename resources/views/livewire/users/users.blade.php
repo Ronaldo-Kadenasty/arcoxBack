@@ -20,19 +20,11 @@
         <div class="col-auto d-flex align-items-end">
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
+        @canany(['Crear clientes', 'Crear gerentes', 'Crear vendedores'])
         <div class="col-auto d-flex align-items-end">
-            <a href="{{ route('add-user', $this->role) }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i> 
-                {{-- @if ($this->role == 'Administrator')
-                    Administrador
-                @elseif($this->role == 'Client')
-                    Cliente
-                @elseif($this->role == 'Seller')
-                    Vendedor
-                @elseif($this->role == 'General Manager')
-                    Gerente
-                @endif --}}
-            </a>
+            <a href="{{ route('add-user', $this->role) }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
         </div>
+        @endcanany
     </form>
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
@@ -41,20 +33,28 @@
                 <th>Dirección</th>
                 <th>Telefono</th>
                 <th>Nombre de negocio</th>
-                <th>Qr</th>
+                @if($this->role == 'Client')
+                    <th>Qr</th>
+                @endif
                 <th>Editar</th>
             </thead>
             <tbody>
                 @foreach ($users as $user)
                     <tr>
-                        <td>{{ $user->name }} <br>
-                            {{-- {{$user->getRoleNames()->first()}} --}}
-                        </td>
+                        <td>{{ $user->name }}</td>
                         <td class="text-wrap">{{ $user->address }}</td>
                         <td>{{ $user->phone }}</td>
                         <td>{{ $user->business }}</td>
-                        <td> <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Ver</a></td>
-                        <td> <a href="{{ route('edit-user', [$this->role, $user->id]) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a></td>
+                        <td> 
+                            @if($this->role == 'Client')
+                            <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Ver</a>
+                            @endif
+                        </td>
+                        <td> 
+                            @canany(['Editar clientes', 'Editar gerentes', 'Editar vendedores'])
+                            <a href="{{ route('edit-user', [$this->role, $user->id]) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
+                            @endcanany
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

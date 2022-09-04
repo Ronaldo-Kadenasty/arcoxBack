@@ -38,7 +38,7 @@ window.addEventListener('error', msj => {
         },
         toast: true,
         showConfirmButton: false,
-        position: 'top-end', 
+        position: 'top-center', 
          timer: 3000
     });
  

@@ -2,12 +2,67 @@
 
 namespace App\Http\Livewire\Providers;
 
+use App\Models\Product;
+use App\Models\Providers as Provider;
 use Livewire\Component;
+use Livewire\WithPagination;
+use Throwable;
 
 class Providers extends Component
 {
+    use WithPagination;
+     
+    protected $paginationTheme = 'bootstrap';
+
+    public $category_id, $name, $product_name, $provi = [], $option;
+
+    public function mount() {
+        $this->product_name = null;
+        $this->provi = [];
+    }
+
     public function render()
     {
-        return view('livewire.providers.providers');
+        $products = Product::with('provider')->where( function($query) {
+            if($this->name) {
+                $query->where('name', 'LIKE', '%' . $this->name . '%');
+            }
+        })->latest('id')->paginate(15);
+        $providers = Provider::get();
+
+        return view('livewire.providers.providers', compact('products', 'providers'));
+    }
+
+    public function resetFilters() {
+        $this->reset('name');
+    }
+
+    public function getProduct($product_id) {
+        $this->product_name = Product::where('id',$product_id)->first();
+    }
+
+    public function changeColor() {
+        $bestOption = min($this->provi);
+        $this->option = array_search($bestOption, $this->provi);
+    }
+
+    public function buy() {
+        try {
+            $bestOption = min($this->provi);
+            $bestProvider = array_search($bestOption, $this->provi);
+            $this->product_name->provider_id = intval($bestProvider);
+            $this->product_name->last_price = floatval($bestOption);
+            $this->product_name->save();
+            $this->dispatchBrowserEvent('success', 'Datos de compra guardados correctamente');
+            $this->reset('provi', 'product_name', 'option');
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al guardar el precio del provedor",
+                'component' => 'app\Http\Livewire\Providers\Providers.php',
+                'function' => "buy",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al guardar el precio del proveedor");   
+        }
     }
 }

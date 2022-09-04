@@ -17,4 +17,8 @@ class Providers extends Model
     protected $guarded = [
         'id',
     ];
+
+    // public function products() {
+    //     return $this->hasMany(Products::class);
+    // }
 }

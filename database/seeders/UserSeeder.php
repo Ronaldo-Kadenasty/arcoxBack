@@ -21,16 +21,23 @@ class UserSeeder extends Seeder
             'address' => 'Xalapa, Veracruz, México.',
             'phone' => '2283456789',
             'business' => 'arcox',
-            'email' => 'marco@axincapital.com',
+            'email' => 'administrador@arcox.com',
             'password' => bcrypt('M@rco1996'),
         ]);
         User::create([
             'name' => 'Antonio Salas',
             'slug' => 'antonio-salas',
             'address' => 'Xalapa, Veracruz, México.',
-            'phone' => '2283456789',
-            'business' => 'Tiendita',
-            'email' => 'marc0.4ntonio.1996@gmail.com',
+            'phone' => '2283456790',
+            'email' => 'gerente@arcox.com',
+            'password' => bcrypt('M@rco1996'),
+        ]);
+        User::create([
+            'name' => 'Marco Salas',
+            'slug' => 'marco-salas',
+            'address' => 'Xalapa, Veracruz, México.',
+            'phone' => '2283456791',
+            'email' => 'vendedor@arcox.com',
             'password' => bcrypt('M@rco1996'),
         ]);
     }

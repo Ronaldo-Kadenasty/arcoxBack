@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Products;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Providers as Provider;
 use Livewire\Component;
 use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
@@ -13,7 +14,7 @@ class AddProduct extends Component
 {
     use WithFileUploads;
 
-    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image;
+    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image, $provider_id;
     
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
@@ -24,12 +25,14 @@ class AddProduct extends Component
         'price.required' => 'El precio es requerido.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
+        'provider_id.required' => 'El proveedor es requerido.',
     ];
 
     public function render()
     {
         $categories =  Category::all();
-        return view('livewire.products.add-product', compact('categories'));
+        $providers = Provider::all();
+        return view('livewire.products.add-product', compact('categories', 'providers'));
     }
 
     public function save() {
@@ -42,6 +45,7 @@ class AddProduct extends Component
             'price' => 'required',
             'category_id' => 'required',
             'image' => 'required',
+            // 'provider_id' => 'required',
         ]);
 
         try {
@@ -53,8 +57,8 @@ class AddProduct extends Component
             $product->barcode = $this->barcode;
             $product->net_cost = $this->net_cost;
             $product->price = $this->price;
-            $product->alerts = 2;
             $product->category_id = $this->category_id;
+            $product->provider_id = $this->provider_id;
 
             if(isset($this->image)) {
                 $file = $this->image;

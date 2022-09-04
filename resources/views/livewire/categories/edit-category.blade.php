@@ -34,7 +34,7 @@
     
        
         <div class="col-12 d-flex justify-content-center mt-4">
-            <button type="submit" wire:target="update" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
+            <button type="submit" wire:target="update, image" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
                 <span wire:target="update" wire:loading.remove >Actualizar</span>
                 <div wire:target="update" wire:loading class="mx-auto">
                     <div class="spinner-border" role="status">
