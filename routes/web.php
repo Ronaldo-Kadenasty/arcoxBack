@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\QRController;
+use App\Http\Livewire\Bills\AddBill;
+use App\Http\Livewire\Bills\Bills;
+use App\Http\Livewire\Bills\EditBill;
 use App\Http\Livewire\Categories\AddCategory;
 use App\Http\Livewire\Categories\Categories;
 use App\Http\Livewire\Categories\EditCategory;
@@ -26,6 +29,7 @@ use App\Http\Livewire\Users\AddUser;
 use App\Http\Livewire\Users\EditUser;
 use App\Http\Livewire\Users\Menu as MenuUsers;
 use App\Http\Livewire\Users\Users;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,6 +46,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return redirect('/login');
 });
+
+Route::get('/optimize', function () {
+    Artisan::call('optimize:clear');
+    echo 'Cache eliminado';
+})->name('cache');
 
 Route::middleware([
     'auth:sanctum',
@@ -85,6 +94,10 @@ Route::middleware([
     Route::get('/edit-provider/{provider_id}', EditProvider::class)->name('edit-provider')->middleware('can:Editar proveedores');
     /** RUTAS PARA MERMAS */
     Route::get('/losses/{product_id}', Losses::class)->name('losses')->middleware('can:Agregar mermas');
+    /** RUTAS PARA GASTOS */
+    Route::get('/bills', Bills::class)->name('bills')->middleware('can:Ver gastos');
+    Route::get('/add-bill/{udv_id}', AddBill::class)->name('add-bill')->middleware('can:Crear gastos');
+    Route::get('/edit-bill/{bill_id}', EditBill::class)->name('edit-bill')->middleware('can:Editar gastos');
 
 
     /** GENERACION DE QRS DE CLIENTE */

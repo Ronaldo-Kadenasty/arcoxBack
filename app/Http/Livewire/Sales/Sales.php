@@ -71,6 +71,8 @@ class Sales extends Component
     ];
 
     public function ScanCode($barcode, $cant = 1) {
+        $this->dispatchBrowserEvent('resetBarcodeInput');
+        
         $product = Product::where('barcode', $barcode)->first();
         if($cant == null || empty($cant)) {
             $cant = 1;
@@ -98,6 +100,8 @@ class Sales extends Component
 
             $this->dispatchBrowserEvent('success', 'Producto agregado');
         }
+
+       
     }
 
     public function InCart($productId) {

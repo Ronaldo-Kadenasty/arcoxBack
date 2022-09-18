@@ -92,6 +92,11 @@
         document.addEventListener('livewire:load', function () {
             Livewire.emit('backlink', 'udvs');
         })
+
+        window.addEventListener('resetCodeUdvInput', () => {
+            console.log('reset Input codeUdv');
+            document.querySelector('#codeUdv').value = '';
+        });
     </script>
 
 </div>

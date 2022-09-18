@@ -50,6 +50,8 @@ class UdvProducts extends Component
     }
 
     public function ScanCode($barcode, $cant = 1) {
+        $this->dispatchBrowserEvent('resetCodeUdvInput');
+
         $product = Product::where('barcode', $barcode)->first();
 
         if($product == null || empty($product)) {

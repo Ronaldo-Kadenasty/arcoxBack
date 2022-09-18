@@ -73,6 +73,14 @@
             </a>
         </div>
     @endcan 
+    
+    @can('Ver gastos')
+        <div class="col-12 col-md-4 col-lg-3 p-4">
+            <a href="{{ route('bills') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
+                <h6 class="text-center">GASTOS</h6>
+            </a>
+        </div>
+    @endcan 
 
     @can('Editar configuracion')
         <div class="col-12 col-md-4 col-lg-3 p-4">

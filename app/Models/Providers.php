@@ -18,7 +18,8 @@ class Providers extends Model
         'id',
     ];
 
-    // public function products() {
-    //     return $this->hasMany(Products::class);
-    // }
+    // Relacion uno a uno inversa
+    public function category() {
+        return $this->belongsTo(Category::class);
+    }
 }

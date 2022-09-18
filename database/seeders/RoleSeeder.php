@@ -80,6 +80,12 @@ class RoleSeeder extends Seeder
             // MENU USUARIOS
             'Menu usuarios',
 
+            //GASTOS
+            'Ver gastos',
+            'Crear gastos',
+            'Editar gastos',
+            'Eliminar gastos',
+
         ]);
 
         $fake_admin = Role::create([
@@ -144,6 +150,12 @@ class RoleSeeder extends Seeder
             // MENU USUARIOS
             'Menu usuarios',
 
+            //GASTOS
+            'Ver gastos',
+            'Crear gastos',
+            'Editar gastos',
+            'Eliminar gastos',
+
         ]);
         
         $general_manager = Role::create([
@@ -207,6 +219,12 @@ class RoleSeeder extends Seeder
 
             // MENU USUARIOS
             'Menu usuarios',
+
+            //GASTOS
+            'Ver gastos',
+            'Crear gastos',
+            // 'Editar gastos',
+            // 'Eliminar gastos',
 
         ]);
 

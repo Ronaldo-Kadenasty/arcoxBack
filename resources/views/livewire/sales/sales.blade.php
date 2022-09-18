@@ -1,7 +1,7 @@
 <div class="row d-flex justify-content-center align-items-top mt-4">
     <div class="row col-12 d-flex justify-content-center mb-4">
         <div class="col-12 col-md-4">
-            <input id="code" wire:keydown.enter.prevent="ScanCode(document.getElementById('code').value)" type="text" class="form-control text-center" placeholder="Buscar producto">
+            <input id="barcode" wire:keydown.enter.prevent="ScanCode(document.getElementById('barcode').value)" type="text" class="form-control text-center" placeholder="Buscar producto">
         </div>
     </div>
     <div class="col-12 col-md-12 mb-1">
@@ -15,5 +15,12 @@
         @include('livewire.sales.partials.total')
         @include('livewire.sales.partials.denominations')
     </div>
+
+    <script>
+       window.addEventListener('resetBarcodeInput', () => {
+            console.log('reset Input barcode');
+            document.querySelector('#barcode').value = '';
+        });
+    </script>
 
 </div>

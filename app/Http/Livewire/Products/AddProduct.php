@@ -14,7 +14,7 @@ class AddProduct extends Component
 {
     use WithFileUploads;
 
-    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image, $provider_id;
+    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image;
     
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
@@ -25,7 +25,6 @@ class AddProduct extends Component
         'price.required' => 'El precio es requerido.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
-        'provider_id.required' => 'El proveedor es requerido.',
     ];
 
     public function render()
@@ -45,7 +44,6 @@ class AddProduct extends Component
             'price' => 'required',
             'category_id' => 'required',
             'image' => 'required',
-            // 'provider_id' => 'required',
         ]);
 
         try {
@@ -58,7 +56,6 @@ class AddProduct extends Component
             $product->net_cost = $this->net_cost;
             $product->price = $this->price;
             $product->category_id = $this->category_id;
-            $product->provider_id = $this->provider_id;
 
             if(isset($this->image)) {
                 $file = $this->image;

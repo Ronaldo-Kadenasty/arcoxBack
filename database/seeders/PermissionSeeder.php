@@ -147,5 +147,20 @@ class PermissionSeeder extends Seeder
         Permission::create([
             'name' => 'Menu usuarios', //36
         ]);
+
+
+        // GASTOS
+        Permission::create([
+            'name' => 'Ver gastos', //37
+        ]);
+        Permission::create([
+            'name' => 'Crear gastos', //38
+        ]);
+        Permission::create([
+            'name' => 'Editar gastos', //39
+        ]);
+        Permission::create([
+            'name' => 'Eliminar gastos', //40
+        ]);
     }
 }

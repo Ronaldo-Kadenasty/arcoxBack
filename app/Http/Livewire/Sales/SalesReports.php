@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\Sales;
 
+use App\Models\Bill;
+use App\Models\ExpenseDetails;
 use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\Setting;
@@ -18,16 +20,19 @@ class SalesReports extends Component
     
     protected $paginationTheme = 'bootstrap';
 
-    public $user_id, $from, $to, $total_sales = 0, $total_items = 0, $reportType;
+    public $user_id, $from, $to, $total_sales = 0, $total_items = 0, $reportType, $total_expenses;
     public $saleDetails;
+    public $expenseDetails;
 
     public function mount() {
         $this->reportType = '0';
         $this->saleDetails = [];
+        $this->expenseDetails = [];
     }
 
     public function updated() {
         $this->saleDetails = [];
+        $this->expenseDetails = [];
     }
 
     public function render()
@@ -51,7 +56,7 @@ class SalesReports extends Component
         }
 
 
-        $sales =  Sale::with('client')->where('status', 'paid')->where(function($query) {
+        $sales = Sale::with('client')->where('status', 'paid')->where(function($query) {
             if($this->user_id) {
                 $query->where('seller_id', $this->user_id);
             }
@@ -61,15 +66,26 @@ class SalesReports extends Component
             }
         })->latest('id')->paginate(15);
 
+        $bills = Bill::with('udv')->where(function($query) use($from, $to) {
+            if($from && $to) {
+                $query->whereBetween('created_at', [$from, $to]);
+            }
+        })->latest('id')->paginate(15);
+
 
         $this->total_sales = $sales ? $sales->sum('total') : 0;
         $this->total_items = $sales ? $sales->sum('items') : 0;
+        $this->total_expenses = $bills ? $bills->sum('total_expenses') : 0;
         
-        return view('livewire.sales.sales-reports', compact('users', 'sales'));
+        return view('livewire.sales.sales-reports', compact('users', 'sales', 'bills'));
     }
 
     public function viewDetails(Sale $sale) {
         $this->saleDetails = SaleDetail::with('product')->where('sale_id', $sale->id)->get();
+    }
+
+    public function viewDetailsBills($bill_id) {
+        $this->expenseDetails = ExpenseDetails::where('bill_id', $bill_id)->get();
     }
 
     public function resetFilters() {

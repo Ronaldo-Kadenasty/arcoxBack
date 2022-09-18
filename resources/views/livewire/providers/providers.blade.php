@@ -13,6 +13,7 @@
         <table class="table table-striped text-nowrap">
             <thead>
                 <th>Proveedor</th>
+                <th>Categoría</th>
                 <th>Editar</th>
             </thead>
             <tbody>
@@ -20,6 +21,11 @@
                     <tr>
                         <td>
                             {{ $provider->name }}
+                        </td>
+                        <td>
+                            @if($provider->category)
+                                {{ $provider->category->name }} 
+                            @endif
                         </td>
                         <td> 
                             @can('Editar proveedores')
@@ -105,23 +111,59 @@
                             Sin stock 
                         @endif
                     </div>
-                    @foreach ($providers as $key=>$provider )
-                        <div class="col-12">
-                            <label for="provider">{{ $provider->name }}</label>
-                            <input id="provi{{ $provider->id }}" wire:model="provi.{{$provider->id}}" type="number" class="form-control" placeholder="Costo" style="@if($provider->id == $option) border: 6px solid green; @else @endif" onkeypress="changeColor();">
-                        </div>
-                    @endforeach
-                    
-                    <div class="col-auto d-flex align-items-end">
-                        <button type="button" wire:click="buy" wire:target="buy" wire:loading.attr="disabled" @if(!$provi) disabled @endif class="btn btn-dark">
-                            <span wire:target="buy" wire:loading.remove >Comprar</span>
-                            <div wire:target="buy" wire:loading class="mx-auto">
-                                <div class="spinner-border" role="status">
-                                    <span class="visually-hidden">Loading...</span>
-                                </div>
-                            </div>
-                        </button>
+                    <div class="col-12">
+                        <label for="provider">Tipo de compra</label>
+                        <select wire:model="type" class="form-control">
+                            <option value="automatic">Automatica</option>
+                            <option value="manual">Manual</option>
+                        </select>
                     </div>
+
+                    @if ($type == 'automatic')
+                        @foreach ($providers as $key=>$provider )
+                            <div class="col-12">
+                                <label for="provider">{{ $provider->name }}</label>
+                                <input id="provi{{ $provider->id }}" wire:model="provi.{{$provider->id}}" type="number" class="form-control" placeholder="Costo" style="@if($provider->id == $option) border: 6px solid green; @else @endif" onkeypress="changeColor();">
+                            </div>
+                        @endforeach
+                        
+                        <div class="col-auto d-flex align-items-end">
+                            <button type="button" wire:click="buyAutomatic" wire:target="buyAutomatic" wire:loading.attr="disabled" @if(!$provi) disabled @endif class="btn btn-dark">
+                                <span wire:target="buyAutomatic" wire:loading.remove >Comprar</span>
+                                <div wire:target="buyAutomatic" wire:loading class="mx-auto">
+                                    <div class="spinner-border" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+                    @else
+                        <div class="col-12">
+                            <label for="provi">Elije el proveedor</label>
+                            <select wire:model="provi" class="form-control">
+                                <option value="" selected>Selecciona un proveedor</option>
+                                @foreach ($providers as $provider )
+                                    <option value="{{ $provider->id }}">{{ $provider->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="last_cost">Costo</label>
+                            <input type="number" wire:model="last_cost" class="form-control">
+                        </div>
+
+                        <div class="col-auto d-flex align-items-end">
+                            <button type="button" wire:click="buy" wire:target="buy" wire:loading.attr="disabled" @if(!$provi) disabled @endif class="btn btn-dark">
+                                <span wire:target="buy" wire:loading.remove >Comprar</span>
+                                <div wire:target="buy" wire:loading class="mx-auto">
+                                    <div class="spinner-border" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+                    @endif
+                    
                 </form>
             </div>
             <div class="modal-footer">

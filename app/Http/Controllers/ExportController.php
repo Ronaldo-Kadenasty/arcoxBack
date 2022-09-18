@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\SalesExport;
+use App\Models\Bill;
 use PDF;
 use Carbon\Carbon;
 use App\Models\Sale;
@@ -15,7 +16,7 @@ class ExportController extends Controller
 {
 
     public function exportPDF($reportType, $from = null, $to = null) {
-        $data = [];
+        $sales = [];
         $today = null;
         $formatFrom = null;
         $formatTo = null;
@@ -31,9 +32,10 @@ class ExportController extends Controller
             $formatTo = Carbon::parse($to)->format('d-M-Y');
         }
 
-        $data =  Sale::where('status', 'paid')->whereBetween('created_at', [$from, $to])->get();
+        $sales =  Sale::where('status', 'paid')->whereBetween('created_at', [$from, $to])->get();
+        $bills =  Bill::whereBetween('created_at', [$from, $to])->get();
       
-        $pdf = PDF::loadView('pdfs.report', compact('data', 'reportType', 'from', 'to', 'today', 'formatFrom', 'formatTo'));
+        $pdf = PDF::loadView('pdfs.report', compact('sales', 'bills', 'reportType', 'from', 'to', 'today', 'formatFrom', 'formatTo'));
 
         return $pdf->stream();
     }

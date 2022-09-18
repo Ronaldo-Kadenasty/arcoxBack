@@ -6,8 +6,7 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>Reporte de ventas</title>
     <style>
-        .table td,
-        th {
+        .table td, th {
             padding: 0.5em 1em!important;
             text-align: left!important;
         }
@@ -24,11 +23,9 @@
             border-top: 1px dashed black;
             border-right: 1px dashed black!important;
         }
-
         .table tbody tr:first-child td {
             border-top: 0!important;
         }
-
         .table tbody td:last-child {
             border-right: 0!important;
         }
@@ -59,6 +56,15 @@
 
                 </td>
             </tr>
+            <tr>
+                <td width="100%">
+                    <span style="font-size: 16px;">
+                        <b>Ventas totales:</b>  ${{ number_format($sales->sum('total'),2) }} <br> 
+                        <b>Gastos totales:</b> ${{ number_format($bills->sum('total_expenses'),2) }} <br>
+                        <b>Total:</b> ${{ number_format(($sales->sum('total') - $bills->sum('total_expenses')),2) }}
+                    </span>
+                </td>
+            </tr>
         </table>
 
     </section>
@@ -74,13 +80,13 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($data as $item)
+                @foreach ($sales as $sale)
                     <tr>
-                        <td align="center">{{ $item->id }}</td>
-                        <td align="center">${{ number_format($item->total, 2) }}</td>
-                        <td align="center">{{ $item->items }}</td>
-                        <td align="center">{{ $item->seller->name }}</td>
-                        <td align="center">{{ Carbon\Carbon::parse($item->created_at)->format('d-M-Y') }}</td>
+                        <td align="center">{{ $sale->id }}</td>
+                        <td align="center">${{ number_format($sale->total, 2) }}</td>
+                        <td align="center">{{ $sale->items }}</td>
+                        <td align="center">{{ $sale->seller->name }}</td>
+                        <td align="center">{{ Carbon\Carbon::parse($sale->created_at)->format('d-M-Y') }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -90,10 +96,51 @@
                         <span><b>TOTALES</b></span>
                     </td>
                     <td colspan="1" style="text-align: center;">
-                        <span><strong>${{ number_format($data->sum('total',2)) }}</strong></span>
+                        <span><strong>${{ number_format($sales->sum('total'),2) }}</strong></span>
                     </td>
                     <td style="text-align: center;">
-                        <span><strong>{{ $data->sum('items') }}</strong></span>
+                        <span><strong>{{ $sales->sum('items') }}</strong></span>
+                    </td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+
+        </table>
+    </section>
+
+    <section class="table" style="margin-top: 10px; font-size: 12px;">
+        <table cellpadding="0" cellspacing="0" width="100%">
+            <thead>
+                <tr>
+                    <th width="15%">FOLIO</th>
+                    <th>UNIDAD</th>
+                    <th>TOTAL DE GASTOS</th>
+                    <th>FECHA</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($bills as $bill)
+                    <tr>
+                        <td align="center">{{ $bill->id }}</td>
+                        <td align="center">
+                            @if ($bill->udv_id != null)
+                                Gasto de UDV <b>{{ $bill->udv->name }}</b>
+                            @else
+                                Gasto de almacen
+                            @endif
+                        </td>
+                        <td align="center">${{ number_format($bill->total_expenses, 2) }}</td>
+                        <td align="center">{{ Carbon\Carbon::parse($sale->created_at)->format('d-M-Y') }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td style="text-align: center;">
+                        <span><b>TOTALES</b></span>
+                    </td>
+                    <td colspan="1" style="text-align: center;">
+                        <span><strong>${{ number_format($bills->sum('total_expenses'),2) }}</strong></span>
                     </td>
                     <td colspan="2"></td>
                 </tr>

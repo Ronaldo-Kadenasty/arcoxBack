@@ -14,7 +14,7 @@ class Providers extends Component
      
     protected $paginationTheme = 'bootstrap';
 
-    public $category_id, $name, $product_name, $provi = [], $option;
+    public $category_id, $name, $product_name, $provi = [], $last_cost, $option, $type = 'automatic';
 
     public function mount() {
         $this->product_name = null;
@@ -28,13 +28,17 @@ class Providers extends Component
                 $query->where('name', 'LIKE', '%' . $this->name . '%');
             }
         })->latest('id')->paginate(15);
-        $providers = Provider::get();
+        $providers = Provider::with('category')->get();
 
         return view('livewire.providers.providers', compact('products', 'providers'));
     }
 
     public function resetFilters() {
         $this->reset('name');
+    }
+
+    public function updatingType($value) {
+        $this->reset('provi', 'option', 'last_cost');
     }
 
     public function getProduct($product_id) {
@@ -46,7 +50,7 @@ class Providers extends Component
         $this->option = array_search($bestOption, $this->provi);
     }
 
-    public function buy() {
+    public function buyAutomatic() {
         try {
             $bestOption = min($this->provi);
             $bestProvider = array_search($bestOption, $this->provi);
@@ -54,7 +58,26 @@ class Providers extends Component
             $this->product_name->last_price = floatval($bestOption);
             $this->product_name->save();
             $this->dispatchBrowserEvent('success', 'Datos de compra guardados correctamente');
-            $this->reset('provi', 'product_name', 'option');
+            $this->reset('provi', 'product_name', 'option', 'last_cost');
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al guardar el precio del provedor",
+                'component' => 'app\Http\Livewire\Providers\Providers.php',
+                'function' => "buyAutomatic",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al guardar el precio del proveedor");   
+        }
+    }
+
+
+    public function buy() {
+        try {
+            $this->product_name->provider_id = $this->provi;
+            $this->product_name->last_price = $this->last_cost;
+            $this->product_name->save();
+            $this->dispatchBrowserEvent('success', 'Datos de compra guardados correctamente');
+            $this->reset('provi', 'product_name', 'option', 'last_cost');
         } catch (Throwable $th) {
             $this->dispatchBrowserEvent('error', $th->getMessage());
             activity()->withProperties([

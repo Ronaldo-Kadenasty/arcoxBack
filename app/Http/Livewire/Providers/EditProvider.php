@@ -2,36 +2,42 @@
 
 namespace App\Http\Livewire\Providers;
 
+use App\Models\Category;
 use App\Models\Providers as Provider;
 use Livewire\Component;
 use Throwable;
 
 class EditProvider extends Component
 {
-    public $name;
+    public $name, $category_id;
 
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
+        'category_id.required' => 'La categoria es requerida.',
     ];
 
     public function mount($provider_id) { 
         $this->provider = Provider::where('id', $provider_id)->first();
-        $this->name = $this->provider->name;;
+        $this->name = $this->provider->name;
+        $this->category_id = $this->provider->category_id;
     }
 
 
     public function render()
     {
-        return view('livewire.providers.edit-provider');
+        $categories = Category::get();
+        return view('livewire.providers.edit-provider', compact('categories'));
     }
 
     public function update() {
         $this->validate([
             'name' => 'required',
+            'category_id' => 'required',       
         ]);
         
         try {
             $this->provider->name = $this->name;
+            $this->provider->category_id = $this->category_id;
             $this->provider->update();
             
             return redirect('providers');

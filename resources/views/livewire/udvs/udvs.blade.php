@@ -35,6 +35,7 @@
                 <th>Editar</th>
                 <th>Inventario</th>
                 <th>Historial de Carga</th>
+                <th>Gastos</th>
             </thead>
             <tbody>
                 @foreach ($udvs as $udv)
@@ -56,6 +57,13 @@
                         <td> 
                             @can('Historial de carga udvs')
                             <a href="{{ route('cargo-details', $udv->id) }}" class="btn btn-primary">Ver</a>
+                            @endcan
+                        </td>
+                        <td>
+                            @can('Crear gastos')
+                                <div class="col-auto d-flex align-items-end">
+                                    <a href="{{ route('add-bill', $udv->id) }}" class="btn btn-primary"><i class="fas fa-plus"></i></a>
+                                </div>
                             @endcan
                         </td>
                     </tr>

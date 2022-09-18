@@ -12,6 +12,20 @@
                 </span>
             @enderror
         </div>
+        <div class="col-12 col-md-12">
+            <label for="category_id">Categoría</label>
+            <select wire:model="category_id" class="@error('category_id') is-invalid @enderror form-control">
+                <option value="" selected>Selecciona una categoría</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                @endforeach
+            </select>
+            @error('category_id')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div>
         <div class="col-12 d-flex justify-content-center mt-4">
             <button type="submit" wire:target="save" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
                 <span wire:target="save" wire:loading.remove >Guardar</span>

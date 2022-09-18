@@ -17,4 +17,12 @@ class Bill extends Model
     protected $guarded = [
         'id',
     ];
+
+    public function details() {
+        return $this->hasMany(ExpenseDetails::class);
+    }
+
+    public function udv() {
+        return $this->belongsTo(Udv::class);
+    }
 }

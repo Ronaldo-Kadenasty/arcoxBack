@@ -72,20 +72,6 @@
             @enderror
         </div>
         <div class="col-12 col-md-3">
-            <label for="provider_id">Proveedor</label>
-            <select wire:model="provider_id" class="@error('provider_id') is-invalid @enderror form-control">
-                <option value="" selected>Selecciona un proveedor</option>
-                @foreach ($providers as $provider)
-                    <option value="{{ $provider->id }}">{{ $provider->name }}</option>
-                @endforeach
-            </select>
-            @error('provider_id')
-                <span class="invalid-feedback" role="alert">
-                    <strong style="color:red!important">{{ $message }}</strong>
-                </span>
-            @enderror
-        </div>
-        <div class="col-12 col-md-3">
             <label for="image">Imagen</label>
             <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">
             @error('image')

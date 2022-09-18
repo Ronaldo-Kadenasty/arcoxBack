@@ -15,12 +15,8 @@ return new class extends Migration
     {
         Schema::create('bills', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->unsignedBigInteger('udv_id');
-            $table->decimal('travel_expenses', 10,2)->nullable()->default(0);
-            $table->decimal('toll_booths', 10,2)->nullable()->default(0);
-            $table->decimal('gasoline', 10,2)->nullable()->default(0);
-            $table->decimal('others', 10,2)->nullable()->default(0);
-            $table->text('description')->nullable()->default()->default(null);
+            $table->decimal('total_expenses', 10,2);
+            $table->unsignedBigInteger('udv_id')->nullable()->default(null);
             $table->foreign('udv_id')->references('id')->on('udvs')->onDelete('cascade');
             $table->timestamps();
         });
