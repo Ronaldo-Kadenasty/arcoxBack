@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RoleSeeder::class);
         $this->call(ModelHasRoleSeeder::class);
         $this->call(CategorySeeder::class);
+        $this->call(ProviderSeeder::class);
         // $this->call(ProductSeeder::class);
         $this->call(DenominationSeeder::class);
     }

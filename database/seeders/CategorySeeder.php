@@ -15,6 +15,37 @@ class CategorySeeder extends Seeder
      */
     public function run()
     {
-        Category::factory(5)->create();
+
+        Category::create([
+            'name' => 'Papelería',
+            'slug' => 'papeleria',
+            'description' => 'Papelería',
+        ]);
+        Category::create([
+            'name' => 'Medicamento',
+            'slug' => 'medicamento',
+            'description' => 'Medicamento',
+        ]);
+        Category::create([
+            'name' => 'Material de curación',
+            'slug' => 'material-de-curacion',
+            'description' => 'Material de curación',
+        ]);
+        Category::create([
+            'name' => 'Higiene personal (o perfumería)',
+            'slug' => 'higiene-personal',
+            'description' => 'Higiene personal (o perfumería)',
+        ]);
+        Category::create([
+            'name' => 'Abarrotes',
+            'slug' => 'abarrotes',
+            'description' => 'Abarrotes',
+        ]);
+        Category::create([
+            'name' => 'Periféricos',
+            'slug' => 'perifericos',
+            'description' => 'Canales de celular, cargadores, fundas',
+        ]);
+
     }
 }

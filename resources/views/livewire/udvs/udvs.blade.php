@@ -51,7 +51,7 @@
                         </td>
                         <td> 
                             @can('Ver productos')
-                            <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Ver</a>
+                            <a href="{{ route('udv-products', $udv->id) }}" class="btn btn-primary">Cargar</a>
                             @endcan
                         </td>
                         <td> 
