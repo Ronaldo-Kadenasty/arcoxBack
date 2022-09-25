@@ -162,5 +162,19 @@ class PermissionSeeder extends Seeder
         Permission::create([
             'name' => 'Eliminar gastos', //40
         ]);
+
+        // PROMOCIONES
+        Permission::create([
+            'name' => 'Ver promociones', //41
+        ]);
+        Permission::create([
+            'name' => 'Crear promociones', //42
+        ]);
+        Permission::create([
+            'name' => 'Editar promociones', //43
+        ]);
+        Permission::create([
+            'name' => 'Eliminar promociones', //44
+        ]);
     }
 }

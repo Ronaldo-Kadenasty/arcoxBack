@@ -39,6 +39,8 @@ class EditProvider extends Component
             $this->provider->name = $this->name;
             $this->provider->category_id = $this->category_id;
             $this->provider->update();
+
+            $this->dispatchBrowserEvent('success', 'Proveedor actualizado correctamente');
             
             return redirect('providers');
 

@@ -82,6 +82,14 @@
         </div>
     @endcan 
 
+    @can('Ver promociones')
+        <div class="col-12 col-md-4 col-lg-3 p-4">
+            <a href="{{ route('promotions') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">
+                <h6 class="text-center">PROMOCIONES</h6>
+            </a>
+        </div>
+    @endcan 
+
     @can('Editar configuracion')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('settings') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto p-4">

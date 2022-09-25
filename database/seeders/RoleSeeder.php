@@ -86,6 +86,12 @@ class RoleSeeder extends Seeder
             'Editar gastos',
             'Eliminar gastos',
 
+            //PROMOCIONES
+            'Ver promociones',
+            'Crear promociones',
+            'Editar promociones',
+            'Eliminar promociones',
+
         ]);
 
         $fake_admin = Role::create([
@@ -156,6 +162,12 @@ class RoleSeeder extends Seeder
             'Editar gastos',
             'Eliminar gastos',
 
+            //PROMOCIONES
+            'Ver promociones',
+            'Crear promociones',
+            'Editar promociones',
+            'Eliminar promociones',
+
         ]);
         
         $general_manager = Role::create([
@@ -225,6 +237,12 @@ class RoleSeeder extends Seeder
             'Crear gastos',
             // 'Editar gastos',
             // 'Eliminar gastos',
+
+            //PROMOCIONES
+            'Ver promociones',
+            'Crear promociones',
+            // 'Editar promociones',
+            // 'Eliminar promociones',
 
         ]);
 

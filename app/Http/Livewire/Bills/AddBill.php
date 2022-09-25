@@ -74,6 +74,7 @@ class AddBill extends Component
 
             DB::commit();
 
+            $this->dispatchBrowserEvent('success', 'Gasto creado correctamente'); 
             $route = 'udvs';
             if($this->udv_id == 'almacen') {
                 $route = 'bills';

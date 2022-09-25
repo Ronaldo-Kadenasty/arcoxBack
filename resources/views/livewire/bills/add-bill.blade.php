@@ -1,11 +1,7 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
     <div class="col-12">
         <h1 class="text-center">
-            {{-- @if ($udv_id == null)
-                REGISTROS DE GASTOS DEL ALMACEN
-            @else
-                REGISTRO DE GASTOS DE LA UNIDAD <b>{{ $this->udv->name }}</b>
-            @endif --}}
+            REGISTROS DE GASTOS
         </h1>
     </div>
     <form wire:submit.prevent="save" class="row col-12 d-flex justify-content-center">

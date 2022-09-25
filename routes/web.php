@@ -14,6 +14,9 @@ use App\Http\Livewire\Losses\Losses;
 use App\Http\Livewire\Products\AddProduct;
 use App\Http\Livewire\Products\EditProduct;
 use App\Http\Livewire\Products\Products;
+use App\Http\Livewire\Promotions\AddPromotion;
+use App\Http\Livewire\Promotions\EditPromotion;
+use App\Http\Livewire\Promotions\Promotions;
 use App\Http\Livewire\Providers\AddProvider;
 use App\Http\Livewire\Providers\EditProvider;
 use App\Http\Livewire\Providers\Providers;
@@ -98,6 +101,11 @@ Route::middleware([
     Route::get('/bills', Bills::class)->name('bills')->middleware('can:Ver gastos');
     Route::get('/add-bill/{udv_id}', AddBill::class)->name('add-bill')->middleware('can:Crear gastos');
     Route::get('/edit-bill/{bill_id}', EditBill::class)->name('edit-bill')->middleware('can:Editar gastos');
+    /** RUTAS PARA PROMOCIONES */
+    Route::get('/promotions', Promotions::class)->name('promotions')->middleware('can:Crear promociones');
+    Route::get('/add-promotion', AddPromotion::class)->name('add-promotion')->middleware('can:Crear promociones');
+    Route::get('/edit-promotion/{promotion_id}', EditPromotion::class)->name('edit-promotion')->middleware('can:Editar promociones');
+
 
 
     /** GENERACION DE QRS DE CLIENTE */

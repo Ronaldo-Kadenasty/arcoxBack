@@ -34,6 +34,7 @@ class AddProvider extends Component
             $provider->category_id = $this->category_id;
             $provider->save();
             
+            $this->dispatchBrowserEvent('success', 'Proveedor creado correctamente');
             return redirect('providers');
 
         } catch (Throwable $th) {
