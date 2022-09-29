@@ -46,6 +46,7 @@ class EditPromotion extends Component
             ]);
 
             $this->dispatchBrowserEvent('success', 'Producto agregado correctamente');
+            $this->reset('product_id');
         } catch (Throwable $th) {
             $this->dispatchBrowserEvent('error', $th->getMessage());
             activity()->withProperties([

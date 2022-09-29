@@ -4,7 +4,7 @@
             <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value)" type="text" class="form-control text-center" placeholder="Cargar producto">
         </div>
     </div>
-    <div class="col-12 col-md-8">
+    <div class="col-12 col-md-9">
         
         <div class="card col-12">
             <div class="card-body col-12">
@@ -17,6 +17,7 @@
                                 <th>Nombre</th>
                                 <th>Precio</th>
                                 <th>Cant.</th>
+                                <th>Max. Stock</th>
                                 <th>Importe</th>
                                 <th>Acciones</th>
                             </tr>
@@ -33,8 +34,11 @@
                                         </td>
                                         <td>{{ $item->name }}</td>
                                         <td>${{ number_format($item->price,2) }}</td>
-                                        <td>
+                                        <td width="100px">
                                             <input type="number" id="udv{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('udv'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">                          
+                                        </td>
+                                        <td width="100px">
+                                            <input type="number" id="udvStock{{ $item->id }}" wire:keydown.enter="updateMaxStock({{ $item->id }}, document.getElementById('udvStock'+{{ $item->id }}).value)"  value="{{ $item->attributes->udv_max_stock }}" class="form-control">
                                         </td>
                                         <td>
                                             ${{ number_format(($item->price * $item->quantity), 2) }}
@@ -62,7 +66,7 @@
 
     </div>
    
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-3">
         <div class="card col-12">
             <div class="card-body col-12">
                 <h5 class="text-center mb-4">RESUMEN DE STOCK</h5>
@@ -89,7 +93,13 @@
     </div>
 
     <script>
+
+        function foco(){
+            document.getElementById("codeUdv").focus();
+        }
+
         document.addEventListener('livewire:load', function () {
+            foco();
             Livewire.emit('backlink', 'udvs');
         })
 

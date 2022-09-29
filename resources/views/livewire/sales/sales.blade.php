@@ -17,7 +17,15 @@
     </div>
 
     <script>
-       window.addEventListener('resetBarcodeInput', () => {
+        function foco(){
+            document.getElementById("barcode").focus();
+        }
+
+        document.addEventListener('livewire:load', function () {
+            foco();
+        })
+
+        window.addEventListener('resetBarcodeInput', () => {
             console.log('reset Input barcode');
             document.querySelector('#barcode').value = '';
         });

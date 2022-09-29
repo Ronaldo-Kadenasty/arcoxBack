@@ -7,8 +7,8 @@
     <form wire:submit.prevent="save" class="row col-12 d-flex justify-content-start">
         <div class="col-12 col-md-8">
             <label for="exampleDataList" class="form-label">Producto</label>
-            <input wire:model="product_id" class="@error('product_id') is-invalid @enderror form-control" list="datalistOptions" id="exampleDataList" placeholder="Type to search...">
-            <datalist id="datalistOptions" wire:ignore>
+            <input wire:model.defer="product_id" class="@error('product_id') is-invalid @enderror form-control" list="datalistOptions" id="exampleDataList" placeholder="Busca el nombre de un producto...">
+            <datalist id="datalistOptions">
                 @foreach ($products as $product)
                     <option value="{{ $product->name }}">
                 @endforeach

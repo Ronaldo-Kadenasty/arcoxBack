@@ -26,7 +26,8 @@ class UdvProducts extends Component
                 if($product->stock > 0) {
                     Cart::add($product->old_product_id, $product->name, $product->price, $product->stock, array(
                         'image' => $product->image,
-                        'barcode' => $product->barcode
+                        'barcode' => $product->barcode,
+                        'udv_max_stock' => $product->udv_max_stock,
                     ));
                 }
                 
@@ -69,7 +70,8 @@ class UdvProducts extends Component
 
             Cart::add($product->id, $product->name, $product->price, $cant, array(
                 'image' => $product->image,
-                'barcode' => $product->barcode
+                'barcode' => $product->barcode,
+                'udv_max_stock' => $product->udv_max_stock,
             ));
 
             $this->total = Cart::getTotal();
@@ -114,7 +116,8 @@ class UdvProducts extends Component
 
         Cart::add($product->id, $product->name, $product->price, $cant, array(
             'image' => $product->image,
-            'barcode' => $product->barcode
+            'barcode' => $product->barcode,
+            'udv_max_stock' => $product->udv_max_stock,
         ));
     
         $this->total = Cart::getTotal();
@@ -123,6 +126,15 @@ class UdvProducts extends Component
          $this->dispatchBrowserEvent('success', $title);
     }
 
+    public function updateMaxStock($productId, $cant = 10) {
+        $product = UdvProduct::find($productId);
+        if($product != null) {
+            $product->udv_max_stock = $cant;
+            $product->update();
+            $this->dispatchBrowserEvent('success', 'Se actualizo el Max Stock de ' . $product->name); 
+        }
+          
+    }
     public function updateQuantity($productId, $cant = 1) {
         $title = '';
         $product = Product::find($productId);
@@ -157,7 +169,8 @@ class UdvProducts extends Component
         if($cant > 0) {
             Cart::add($product->id, $product->name, $product->price, $cant, array(
                 'image' => $product->image,
-                'barcode' => $product->barcode
+                'barcode' => $product->barcode,
+                'udv_max_stock' => $product->udv_max_stock,
             ));
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
@@ -183,7 +196,8 @@ class UdvProducts extends Component
         if($newQuantity > 0) {
             Cart::add($item->id, $item->name, $item->price, $newQuantity, array(
                 'image' => $product->image,
-                'barcode' => $product->barcode
+                'barcode' => $product->barcode,
+                'udv_max_stock' => $product->udv_max_stock,
             ));
         }
 
@@ -230,6 +244,7 @@ class UdvProducts extends Component
                             'net_cost' => $product->net_cost,
                             'price' => $product->price,
                             'category_id' => $product->category_id,
+                            'image' => $product->image,
                             'udv_id' => $this->udv->id,
                         ]);
     
@@ -276,6 +291,7 @@ class UdvProducts extends Component
                         'net_cost' => $product->net_cost,
                         'price' => $product->price,
                         'category_id' => $product->category_id,
+                        'image' => $product->image,
                         'udv_id' => $this->udv->id,
                     ]);
 
