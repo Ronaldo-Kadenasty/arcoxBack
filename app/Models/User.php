@@ -72,6 +72,6 @@ class User extends Authenticatable
 
     /** Relaciones uno a uno */
     public function udv() { 
-        return $this->hasOne(Udv::class);
+        return $this->hasOne(Udv::class, 'seller_id');
     }
 }
