@@ -14,47 +14,50 @@ class AddProduct extends Component
 {
     use WithFileUploads;
 
-    public $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image;
+    public $name, $description, $barcode, $category_id, $image, $type, $piece, $pieces_per_package;
     
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
         'description.required' => 'La descripción es requerida.',
-        'stock.required' => 'La cantidad es requerida.',
         'barcode.required' => 'La código de barras es requerido.',
-        'net_cost.required' => 'El costo neto es requerido.',
-        'price.required' => 'El precio es requerido.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
+        'type.required' => 'El tipo de producto es requerido.',
+        'piece.required' => 'La pieza del paquete es requerida.',
+        'pieces_per_package.required' => 'Las piezas por paquete son requeridas.',
     ];
 
     public function render()
     {
         $categories =  Category::all();
         $providers = Provider::all();
-        return view('livewire.products.add-product', compact('categories', 'providers'));
+        $products = Product::where('type','piece')->get();
+        return view('livewire.products.add-product', compact('categories', 'providers', 'products'));
     }
 
     public function save() {
         $this->validate([
             'name' => 'required',
             'description' => 'required',
-            'stock' => 'required',
             'barcode' => 'required',
-            'net_cost' => 'required',
-            'price' => 'required',
             'category_id' => 'required',
             'image' => 'required',
+            'type' => 'required',
         ]);
+
+        if($this->type == 'package') {
+            $this->validate([
+                'piece' => 'required',
+                'pieces_per_package' => 'required',
+            ]);
+        }
 
         try {
             $product = new Product;
             $product->slug = Str::slug($this->name);
             $product->name = $this->name;
             $product->description = $this->description;
-            $product->stock = $this->stock;
             $product->barcode = $this->barcode;
-            $product->net_cost = $this->net_cost;
-            $product->price = $this->price;
             $product->category_id = $this->category_id;
 
             if(isset($this->image)) {
@@ -66,6 +69,19 @@ class AddProduct extends Component
                 $product->image = 'images_products/'.$filename;
                
             }   
+
+
+            $product->type = $this->type;
+            if($this->type == 'package') {
+                
+                $piece = Product::where('name', $this->piece)->first();
+                $product->piece_id = $piece->id;
+                $product->pieces_per_package = $this->pieces_per_package;
+            } 
+
+            // if($this->type == 'piece') {
+            //     $product->stock = $this->stock == null ? 0 : $this->stock;
+            // }
 
             $product->save();
             

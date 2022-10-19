@@ -29,7 +29,7 @@ class SaleDetail extends Model
             $settings = Setting::where('column_name','Descuento')->first();
 
             return Attribute::make(
-                get: fn ($value) => $value - (((float)$settings->discount * $value) / 100),
+                get: fn ($value) => $value - (((float)$settings->value * $value) / 100),
             );
         } else {
             return Attribute::make(

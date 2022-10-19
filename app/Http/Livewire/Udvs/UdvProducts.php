@@ -63,7 +63,12 @@ class UdvProducts extends Component
                 return;
             }
 
-            if($product->stock < 1) {
+            if($product->type == 'Paquete' && $product->total_package < 1) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+
+            if($product->type == 'Pieza' && $product->stock < 1) {
                 $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
@@ -108,8 +113,14 @@ class UdvProducts extends Component
         }
 
         if($exist) {
-            if($product->stock < ($cant + $exist->quantity)) {
-                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+
+            if($product->type == 'Paquete' && $product->total_package < ($cant + $exist->quantity)) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+            
+            if($product->type == 'Pieza' && $product->stock < ($cant + $exist->quantity)) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
         }
@@ -123,18 +134,24 @@ class UdvProducts extends Component
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
 
-         $this->dispatchBrowserEvent('success', $title);
+        $this->dispatchBrowserEvent('success', $title);
     }
 
     public function updateMaxStock($productId, $cant = 10) {
-        $product = UdvProduct::find($productId);
-        if($product != null) {
-            $product->udv_max_stock = $cant;
-            $product->update();
-            $this->dispatchBrowserEvent('success', 'Se actualizo el Max Stock de ' . $product->name); 
-        }
+        $product = Product::find($productId);
+        $udvProduct = UdvProduct::find($productId);
+        if($udvProduct != null) {
+            dd($udvProduct->name);
+            $udvProduct->udv_max_stock = $cant;
+            $udvProduct->update();
+        } 
+        $product->udv_max_stock = $cant;
+        $product->update();
+        $this->dispatchBrowserEvent('success', 'Se actualizo el Max Stock de ' . $product->name); 
+        
           
     }
+
     public function updateQuantity($productId, $cant = 1) {
         $title = '';
         $product = Product::find($productId);
@@ -145,7 +162,7 @@ class UdvProducts extends Component
             // Cart::remove($product->id);
 
             // Cart::add($old_item->id, $old_item->name, $old_item->price, $old_item->quantity, $old_item->image);
-            $this->emit('updateComponent');
+            // $this->emit('updateComponent');
     
             $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
             return;
@@ -158,8 +175,13 @@ class UdvProducts extends Component
         }
 
         if($exist) {
-            if($product->stock < $cant) {
+            if($product->type == 'Paquete' && $product->total_package < $cant) {
                 $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                return;
+            }
+
+            if($product->type == 'Pieza' && $product->stock < $cant) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
         }
@@ -248,7 +270,35 @@ class UdvProducts extends Component
                             'udv_id' => $this->udv->id,
                         ]);
     
-                        $product->stock = $product->stock - $item->quantity;
+                        if($product->type == 'Paquete') {
+                            $total_package = $product->total_package - $item->quantity; 
+                            $stock = $product->stock - ($item->quantity * $product->pieces_per_package);
+                            // dd($total_package, $stock, 'paquete','nuevo');
+                            $product->total_package = $total_package; 
+                            $product->stock = $stock;      
+                            
+                            $product->piece->total_package = $total_package;
+                            $product->piece->stock = $stock;
+                            $product->piece->save();
+                        } else {
+                            if($product->package) {
+                                $stock = $product->stock - $item->quantity;
+                                $package = floor($stock / $product->package->pieces_per_package);
+                                // dd($package, $stock, 'pieza de un paquete', 'nuevo');
+                                $product->total_package = $package; 
+                                $product->stock = $stock;
+
+                                $product->package->total_package = $package;
+                                $product->package->stock = $stock;
+                                $product->package->save();
+                            } else {
+                                $stock = $product->stock - $item->quantity;
+                                // dd($stock, 'pieza sin paquete', 'nuevo');
+                                $product->stock = $stock;
+                             
+                            }
+                            
+                        }
                         $product->save();
 
                         CargoDetail::create([
@@ -263,8 +313,36 @@ class UdvProducts extends Component
 
                         $old_item->stock = $item->quantity;
                         $old_item->save();
-    
-                        $product->stock = $product->stock - $rest;
+
+                        if($product->type == 'Paquete') {
+                            $total_package = $product->total_package - $rest; 
+                            $stock = $product->stock - ($rest * $product->pieces_per_package);
+                            // dd($total_package, $stock, 'paquete','existente');
+                            $product->total_package = $total_package; 
+                            $product->stock = $stock;    
+                            
+                            $product->piece->total_package = $total_package;
+                            $product->piece->stock = $stock;
+                            $product->piece->save();
+                        } else {
+                            if($product->package) {
+                                $stock = $product->stock - $rest;
+                                $package = floor($stock / $product->package->pieces_per_package);
+                                // dd($package, $stock, 'pieza de un paquete', 'existente');
+                                $product->total_package = $package; 
+                                $product->stock = $stock;
+
+                                $product->package->total_package = $package;
+                                $product->package->stock = $stock;
+                                $product->package->save();
+                            } else {
+                                $stock = $product->stock - $rest;
+                                // dd($stock, 'pieza sin paquete', 'existente');
+                                $product->stock = $stock;
+                            }
+                            
+                        }
+
                         $product->save();
 
                         if($rest > 0) { // si se agregaron productos
@@ -295,7 +373,35 @@ class UdvProducts extends Component
                         'udv_id' => $this->udv->id,
                     ]);
 
-                    $product->stock = $product->stock - $item->quantity;
+                    if($product->type == 'Paquete') {
+                        $total_package = $product->total_package - $item->quantity; 
+                        $stock = $product->stock - ($item->quantity * $product->pieces_per_package);
+                        // dd($total_package, $stock, 'paquete','nuevo final');
+                        $product->total_package = $total_package; 
+                        $product->stock = $stock;  
+                        
+                        $product->piece->total_package = $total_package;
+                        $product->piece->stock = $stock;
+                        $product->piece->save();
+                    } else {
+                        if($product->package) {
+                            $stock = $product->stock - $item->quantity;
+                            $package = floor($stock / $product->package->pieces_per_package);
+                            // dd($package, $stock, 'pieza de un paquete', 'nuevo final');
+                            $product->total_package = $package; 
+                            $product->stock = $stock;
+
+                            $product->package->total_package = $package;
+                            $product->package->stock = $stock;
+                            $product->package->save();
+                        } else {
+                            $stock = $product->stock - $item->quantity;
+                            // dd($stock, 'pieza sin paquete', 'nuevo final');
+                            $product->stock = $stock;
+                        }
+                        
+                    }
+                    
                     $product->save();
 
                     CargoDetail::create([
@@ -321,4 +427,6 @@ class UdvProducts extends Component
             $this->dispatchBrowserEvent('error', $th->getMessage());
         }
     }
+
+    
 }

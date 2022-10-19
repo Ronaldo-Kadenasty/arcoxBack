@@ -1,7 +1,8 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12">
-        <h1 class="text-center">UNIDADES DE VENTA</h1>
+    <div class="col-12 mb-5">
+        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAUNIDADESDEVENTA.svg') }}" alt="">
     </div>
+    <div class="mb-3"></div>
     <form class="row g-3">
         <div class="col-auto">
             <label for="car_registration_number">Buscar por placas</label>
@@ -55,7 +56,7 @@
                             @endcan
                         </td>
                         <td> 
-                            @can('Historial de carga udvs')
+                            @can('Historial de carga')
                             <a href="{{ route('cargo-details', $udv->id) }}" class="btn btn-primary">Ver</a>
                             @endcan
                         </td>

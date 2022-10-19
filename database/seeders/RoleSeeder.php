@@ -45,7 +45,7 @@ class RoleSeeder extends Seeder
             'Crear udvs',
             'Editar udvs',
             'Eliminar udvs',
-            'Historial de carga udvs',
+            'Historial de carga',
 
             // CONFIGURACIÓN
             'Editar configuracion',
@@ -124,7 +124,7 @@ class RoleSeeder extends Seeder
             'Crear udvs',
             'Editar udvs',
             'Eliminar udvs',
-            'Historial de carga udvs',
+            'Historial de carga',
 
             // MERMAS
             'Agregar mermas',
@@ -200,7 +200,7 @@ class RoleSeeder extends Seeder
             'Crear udvs',
             'Editar udvs',
             'Eliminar udvs',
-            'Historial de carga udvs',
+            'Historial de carga',
 
             // MERMAS
             'Agregar mermas',

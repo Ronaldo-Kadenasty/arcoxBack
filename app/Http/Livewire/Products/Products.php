@@ -17,7 +17,7 @@ class Products extends Component
 
     public function render()
     {
-        $products = Product::with('category', 'losses')->where( function($query) {
+        $products = Product::with('category', 'losses', 'piece', 'package', 'provider')->where( function($query) {
             if($this->category_id) {
                 $query->where('category_id', $this->category_id);
             }

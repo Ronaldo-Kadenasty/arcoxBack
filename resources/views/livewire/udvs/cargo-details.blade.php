@@ -1,6 +1,12 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
     <div class="col-12">
-        <h1 class="text-center">HISTORIAL DE CARGAMENTO DE LA UNIDAD <b>{{ $udv->name }}</b></h1>
+        <h1 class="text-center">
+            @if ($is_general)
+                HISTORIAL DE CARGA
+            @else
+                HISTORIAL DE CARGAMENTO DE LA UNIDAD <b>{{ $udv->name }}</b>
+            @endif
+        </h1>
     </div>
     <form class="row g-3">
         <div class="col-auto">
@@ -19,6 +25,9 @@
                 <th>Cantidad</th>
                 <th>Total</th>
                 <th>Fecha de carga</th>
+                @if ($is_general)
+                    <th>Proveedor</th>
+                @endif
             </thead>
             <tbody>
                 @foreach ($cargoDetails as $item)
@@ -28,6 +37,9 @@
                         <td>{{ $item->items }}</td>
                         <td>{{ $item->total }}</td>
                         <td>{{ $item->created_at }}</td>
+                        @if ($is_general)
+                         <td>{{ $item->product->provider->name }}</td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
@@ -36,8 +48,10 @@
     </div>
 
     <script>
+     
         document.addEventListener('livewire:load', function () {
-            Livewire.emit('backlink', 'udvs');
+            let link = @this.link;
+            Livewire.emit('backlink', link);
         })
     </script>
     

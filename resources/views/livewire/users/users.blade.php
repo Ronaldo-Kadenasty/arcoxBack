@@ -1,17 +1,24 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12">
-        <h1 class="text-center">
-            @if ($this->role == 'Administrator')
+    @if ($this->role == 'Administrator')
+        <div class="col-12 mb-5">
+            <h1 class="text-center">
                 ADMINISTRADORES
-            @elseif($this->role == 'Client')
-                CLIENTES
-            @elseif($this->role == 'Seller')
-                VENDEDORES
-            @elseif($this->role == 'General Manager')
-                GERENTES
-            @endif
-        </h1>
-    </div>
+            </h1>
+        </div>
+    @elseif($this->role == 'Client')
+        <div class="col-12 mb-5">
+            <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRACLIENTES.svg') }}" alt="">
+        </div>
+    @elseif($this->role == 'Seller')
+        <div class="col-12 mb-5">
+            <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAVENDEDORES.svg') }}" alt="">
+        </div>
+    @elseif($this->role == 'General Manager')
+        <div class="col-12 mb-5">
+            <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAGERENTES.svg') }}" alt="">
+        </div>
+    @endif
+    <div class="mb-3"></div>
     <form class="row g-3">
         <div class="col-auto">
             <label for="name">Buscar por nombre</label>

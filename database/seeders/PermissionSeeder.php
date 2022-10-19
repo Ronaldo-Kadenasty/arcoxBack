@@ -73,7 +73,7 @@ class PermissionSeeder extends Seeder
             'name' => 'Eliminar udvs', //16
         ]);
         Permission::create([
-            'name' => 'Historial de carga udvs', //17
+            'name' => 'Historial de carga', //17
         ]);
 
 

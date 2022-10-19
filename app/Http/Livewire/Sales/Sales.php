@@ -72,21 +72,28 @@ class Sales extends Component
 
     public function ScanCode($barcode, $cant = 1) {
         $this->dispatchBrowserEvent('resetBarcodeInput');
-        
+         
         $product = Product::where('barcode', $barcode)->first();
         if($cant == null || empty($cant)) {
             $cant = 1;
         }
-
+       
         if($product == null || empty($product)) {
             $this->dispatchBrowserEvent('warning', 'El producto no esta registrado');
         } else {
+           
             if($this->InCart($product->id)) {
+           
                 $this->increaseQuantity($product->id);
                 return;
             }
 
-            if($product->stock < 1) {
+            if($product->type == 'Paquete' && $product->total_package < 1) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+
+            if($product->type == 'Pieza' && $product->stock < 1) {
                 $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
@@ -95,6 +102,7 @@ class Sales extends Component
                 'image' => $product->image,
                 'barcode' => $product->barcode
             ));
+
 
             $this->total = Cart::getTotal();
 
@@ -126,8 +134,14 @@ class Sales extends Component
         }
 
         if($exist) {
-            if($product->stock < ($cant + $exist->quantity)) {
-                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+
+            if($product->type == 'Paquete' && $product->total_package < ($cant + $exist->quantity)) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+            
+            if($product->type == 'Pieza' && $product->stock < ($cant + $exist->quantity)) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
         }
@@ -140,7 +154,7 @@ class Sales extends Component
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
 
-         $this->dispatchBrowserEvent('success', $title);
+        $this->dispatchBrowserEvent('success', $title);
     }
 
     public function updateQuantity($productId, $cant = 1) {
@@ -155,8 +169,13 @@ class Sales extends Component
         }
 
         if($exist) {
-            if($product->stock < $cant) {
+            if($product->type == 'Paquete' && $product->total_package < $cant) {
                 $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                return;
+            }
+
+            if($product->type == 'Pieza' && $product->stock < $cant) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
         }
@@ -251,8 +270,38 @@ class Sales extends Component
                     ]);
 
                     $product = Product::find($item->id);
-                    $product->stock = $product->stock - $item->quantity;
+                    if($product->type == 'Paquete') {
+                        $total_package = $product->total_package - $item->quantity; 
+                        $stock = $product->stock - ($item->quantity * $product->pieces_per_package);
+
+                        $product->total_package = $total_package; 
+                        $product->stock = $stock;   
+                        
+                        $product->piece->total_package = $total_package;
+                        $product->piece->stock = $stock;
+                        $product->piece->save();
+                    } else {
+                        if($product->package) {
+                            $stock = $product->stock - $item->quantity;
+                            $package = floor($stock / $product->package->pieces_per_package);
+
+                            $product->total_package = $package; 
+                            $product->stock = $stock;
+
+                            $product->package->total_package = $package;
+                            $product->package->stock = $stock;
+                            $product->package->save();
+                        } else {
+                            $stock = $product->stock - $item->quantity;
+                            $product->stock = $stock;
+                        }
+                        
+                    }
+
                     $product->save();
+
+
+                   
                 }
             }
 

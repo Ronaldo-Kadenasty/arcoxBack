@@ -1,7 +1,8 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12">
-        <h1 class="text-center">ALMACÉN</h1>
+    <div class="col-12 mb-5">
+        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAALMACEN.svg') }}" alt="">
     </div>
+    <div class="mb-3"></div>
     <form class="row g-3">
         <div class="col-auto">
             <label for="product">Buscar por producto</label>
@@ -21,7 +22,17 @@
         </div>
         @can('Crear productos')
             <div class="col-auto d-flex align-items-end">
-                <a href="{{ route('add-product') }}" class="btn btn-primary">Crear<i class="fas fa-plus"></i></a>
+                <a href="{{ route('add-product') }}" class="btn btn-primary">Crear producto</a>
+            </div>
+        @endcan
+        @can('Crear productos')
+            <div class="col-auto d-flex align-items-end">
+                <a href="{{ route('load-product-inventory') }}" class="btn btn-primary">Cargar Inventario</a>
+            </div>
+        @endcan
+        @can('Historial de carga')
+            <div class="col-auto d-flex align-items-end">
+                <a href="{{ route('cargo-details', 'general') }}" class="btn btn-primary">Historial de carga</a>
             </div>
         @endcan
     </form>
@@ -48,9 +59,23 @@
                             <img class="img-thumbnail" width="100" height="100" src="{{ asset($product->image) }}" alt="">
                         </td>
                         <td>{{ $product->category->name }}</td>
-                        <td>{{ $product->name }}</td>
+                        <td>
+                            <b>{{ $product->type }} 
+                                @if ($product->type == 'Paquete')
+                                    {{ $product->pieces_per_package }} Piezas
+                                @endif
+                            </b>
+                            <br>
+                            {{ $product->name }}
+                        </td>
                         <td class="text-wrap">{{ $product->description }}</td>
-                        <td>{{ $product->stock }}</td>
+                        <td>
+                            @if ($product->type == 'Paquete')
+                                {{ $product->total_package }}
+                            @else
+                                {{ $product->stock }}
+                            @endif
+                        </td>
                         <td>{{ $product->barcode }}</td>
                         <td>{{ $product->net_cost }}</td>
                         <td>{{ $product->price }}</td>

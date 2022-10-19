@@ -13,6 +13,7 @@ use App\Http\Livewire\Denominations\Denominations;
 use App\Http\Livewire\Losses\Losses;
 use App\Http\Livewire\Products\AddProduct;
 use App\Http\Livewire\Products\EditProduct;
+use App\Http\Livewire\Products\LoadProductInventory;
 use App\Http\Livewire\Products\Products;
 use App\Http\Livewire\Promotions\AddPromotion;
 use App\Http\Livewire\Promotions\EditPromotion;
@@ -74,6 +75,7 @@ Route::middleware([
     Route::get('/products', Products::class)->name('products')->middleware('can:Ver productos');
     Route::get('/add-product', AddProduct::class)->name('add-product')->middleware('can:Crear productos');
     Route::get('/edit-product/{product_id}', EditProduct::class)->name('edit-product')->middleware('can:Editar productos');
+    Route::get('/load-product_inventory', LoadProductInventory::class)->name('load-product-inventory');
     /** RUTAS PARA GENERAR VENTAS DE PRODUCTOS Y CONSULTAS DE CORTE DE CAJA */
     Route::get('/sales', Sales::class)->name('sales')->middleware('can:Venta de productos');
     Route::get('/sales-reports', SalesReports::class)->name('sales-reports')->middleware('can:Historial de ventas');
@@ -88,7 +90,7 @@ Route::middleware([
     Route::get('/add-udv', AddUdv::class)->name('add-udv')->middleware('can:Crear udvs');
     Route::get('/edit-udv/{udv_id}', EditUdv::class)->name('edit-udv')->middleware('can:Editar udvs');
     Route::get('/udv-products/{udv_id}', UdvProducts::class)->name('udv-products')->middleware('can:Ver productos');
-    Route::get('/cargo-details/{udv_id}', CargoDetails::class)->name('cargo-details')->middleware('can:Historial de carga udvs');
+    Route::get('/cargo-details/{udv_id}', CargoDetails::class)->name('cargo-details')->middleware('can:Historial de carga');
     /** RUTAS PARA CONFIGURACIONES EXTRAS DEL SISTEMA */
     Route::get('/settings', Settings::class)->name('settings')->middleware('can:Editar configuracion');
     /** RUTAS PARA DATOS DE PROVEEDORES */

@@ -1,14 +1,8 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12">
-        <h1 class="text-center">
-            CORTE DE CAJA 
-            @if ($from && $to && $reportType == '1')
-                DEL {{ $from }} AL {{ $to }}
-            @else
-                DEL DIA
-            @endif
-        </h1>
+    <div class="col-12 mb-5">
+        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAHISTORIALDEVENTAS.svg') }}" alt="">
     </div>
+    <div class="mb-3"></div>
     <form class="row g-3">
         <div class="col-auto">
             <label for="user_id">Buscar por vendedor</label>

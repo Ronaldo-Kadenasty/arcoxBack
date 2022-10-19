@@ -17,7 +17,11 @@ class SettingSeeder extends Seeder
     {
         Setting::create([
             'column_name' => 'Descuento',
-            'discount' => 20,
+            'value' => 20,
+        ]);
+        Setting::create([
+            'column_name' => 'Ganancia',
+            'value' => 10,
         ]);
     }
 }

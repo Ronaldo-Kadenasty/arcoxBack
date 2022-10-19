@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('settings', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string('column_name');
-            $table->decimal('discount',10,2)->nullable()->default(0);
+            $table->decimal('value',10,2)->nullable()->default(0);
             $table->timestamps();
         });
     }

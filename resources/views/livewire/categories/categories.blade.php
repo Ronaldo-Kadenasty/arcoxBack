@@ -1,7 +1,8 @@
 <div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12">
-        <h1 class="text-center">CATEGORIAS</h1>
+    <div class="col-12 mb-5">
+        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRACATEGORIA.svg') }}" alt="">
     </div>
+    <div class="mb-3"></div>
     <form class="row g-3">
         @can('Crear categorias')
             <div class="col-auto d-flex align-items-end">

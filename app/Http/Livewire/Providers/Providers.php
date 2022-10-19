@@ -52,11 +52,11 @@ class Providers extends Component
 
     public function buyAutomatic() {
         try {
-            $bestOption = min($this->provi);
-            $bestProvider = array_search($bestOption, $this->provi);
-            $this->product_name->provider_id = intval($bestProvider);
-            $this->product_name->last_price = floatval($bestOption);
-            $this->product_name->save();
+            // $bestOption = min($this->provi);
+            // $bestProvider = array_search($bestOption, $this->provi);
+            // $this->product_name->provider_id = intval($bestProvider);
+            // $this->product_name->last_price = floatval($bestOption);
+            // $this->product_name->save();
             $this->dispatchBrowserEvent('success', 'Datos de compra guardados correctamente');
             $this->reset('provi', 'product_name', 'option', 'last_cost');
         } catch (Throwable $th) {
@@ -73,9 +73,9 @@ class Providers extends Component
 
     public function buy() {
         try {
-            $this->product_name->provider_id = $this->provi;
-            $this->product_name->last_price = $this->last_cost;
-            $this->product_name->save();
+            // $this->product_name->provider_id = $this->provi;
+            // $this->product_name->last_price = $this->last_cost;
+            // $this->product_name->save();
             $this->dispatchBrowserEvent('success', 'Datos de compra guardados correctamente');
             $this->reset('provi', 'product_name', 'option', 'last_cost');
         } catch (Throwable $th) {
