@@ -13,6 +13,11 @@ use Darryldecode\Cart\Facades\CartFacade as Cart;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Throwable;
+use Mike42\Escpos\PrintConnectors\FilePrintConnector;
+use Mike42\Escpos\PrintConnectors\WindowsPrintConnector;
+use Mike42\Escpos\CapabilityProfile;
+use Mike42\Escpos\Printer;
+use Mike42\Escpos\EscposImage;
 
 class Sales extends Component
 {
@@ -28,34 +33,30 @@ class Sales extends Component
         $this->efectivo = 0;
         $this->change = 0;    
         $this->total = 0;
-        $this->itemsQuantity = 0;    
+        $this->itemsQuantity = 0;  
+        $this->client = null;  
+        $this->phone = null;  
     }
 
-    public function updatingPhone($value) {
+    public function getClient() {
         $this->client = User::with(['roles'])->whereHas('roles',function($query) {
             $query->where('name','Client');
-        })->where( function($query) use($value){
-            if($value) {
-                $query->where('phone', $value);
+        })->where( function($query) {
+            if($this->phone) {
+                $query->where('phone', $this->phone);
             }
         })->first();
     }
 
     public function render()
     {
-        $denominations = Denomination::orderBy('value', 'desc')->get();
         $cart = Cart::getContent()->sortBy('name');
-        return view('livewire.sales.sales', compact('denominations', 'cart'));
+        return view('livewire.sales.sales', compact('cart'));
     }
 
-    public function ACash($value, $manual = null) {
-        if($manual == null) {
-            $this->efectivo += ($value == 0) ? $this->total : $value;
-            $this->change = ($this->efectivo - $this->total);
-        } else {
-            $this->change = ($this->efectivo - $this->total);
-        }
-        
+    public function ACash($value) {
+        $this->efectivo = $value;
+        $this->change = $this->efectivo - $this->total;
     }
 
     public function resetAmount() {
@@ -306,8 +307,8 @@ class Sales extends Component
             }
 
             DB::commit();
-
             Cart::clear();
+            $this->print($sale->id);
             $this->efectivo = 0;
             $this->change = 0;
             $this->total = Cart::getTotal();
@@ -329,7 +330,58 @@ class Sales extends Component
     }
 
 
-    public function printTicket($sale) {
-        // return Redirect::to('print://$sale->id');
+    public function print($sale_id) {
+        try {
+            $sale = Sale::where('id',$sale_id)->first();
+            $saleDetails  = SaleDetail::with('product')->where('sale_id', $sale->id)->get();
+            $total = 0;
+            $connector = new WindowsPrintConnector("ECMP2");
+            $printer = new Printer($connector);
+
+            $printer->text("\n\n");
+
+            $printer->setJustification(Printer::JUSTIFY_LEFT);
+            $printer->text("DISTRIBUIDORA ARCOX" . "\n\n");
+
+            $printer->setJustification(Printer::JUSTIFY_RIGHT);
+            $printer->text(date("Y-m-d H:i:s") . "\n\n");
+
+            $printer->setJustification(Printer::JUSTIFY_LEFT);
+            $printer->text("Atendio: " . Auth::user()->name . "\n\n");
+
+            if($this->client != null) { // Cliente
+                $printer->setJustification(Printer::JUSTIFY_LEFT);
+                $printer->text("Cliente: " . $this->client->name . "\n\n");
+            }
+
+            foreach ($saleDetails as $product) {   // Productos 
+                $total = $product->quantity * $product->price;
+
+                $printer->setJustification(Printer::JUSTIFY_LEFT);
+                $printer->text($product->quantity . " x " . $product->price . " " . $product->product->name . "\n");
+
+                $printer->setJustification(Printer::JUSTIFY_RIGHT);
+                $printer->text(' $' . $total . "\n");
+            }
+
+            $printer->text("\n");
+            $printer->setJustification(Printer::JUSTIFY_RIGHT);
+            $printer->text('Total a pagar: $' . $sale->total . "\n");
+            $printer->text('Efectivo: $' . $this->efectivo . "\n");
+            $printer->text('Cambio: $' . $this->change . "\n\n\n\n");
+         
+            $printer->cut();
+            $printer->close();
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al imprimir el ticket",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "print",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al imprimir el ticket");  
+        }
     }
+
+
 }

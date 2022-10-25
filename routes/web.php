@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\QRController;
 use App\Http\Livewire\Bills\AddBill;
 use App\Http\Livewire\Bills\Bills;
@@ -118,5 +119,7 @@ Route::middleware([
     /** GENERACION DE REPORTES DE VENTAS EN EXCEL */
     Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel')->middleware('can:Exportar reporte de ventas');
     Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel')->middleware('can:Exportar reporte de ventas');
+
+    Route::get('sales/print', [PrinterController::class, 'print'])->name('sales.print');
 });
 
