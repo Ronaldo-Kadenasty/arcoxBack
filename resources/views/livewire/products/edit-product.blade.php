@@ -55,12 +55,7 @@
         </div>
         <div class="col-12 col-md-3">
             <label for="net_cost">Costo neto</label>
-            <input wire:model="net_cost" type="number" class="@error('net_cost') is-invalid @enderror form-control" placeholder="Costo neto del producto">
-            @error('net_cost')
-                <span class="invalid-feedback" role="alert">
-                    <strong style="color:red!important">{{ $message }}</strong>
-                </span>
-            @enderror
+            <input wire:model="net_cost" type="number" class="form-control" placeholder="Costo neto del producto" disabled>
         </div>
         <div class="col-12 col-md-3">
             <label for="price">Precio</label>
@@ -71,6 +66,15 @@
                 </span>
             @enderror
         </div>
+        <div class="col-12 col-md-4">
+            <label for="profit_percentage">Porcentage de ganancia</label>
+            <input wire:model="profit_percentage" type="text" class="@error('profit_percentage') is-invalid @enderror form-control" placeholder="Porcentage de ganancia de 0 al 100">
+            @error('profit_percentage')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div> 
         <div class="col-12 col-md-3">
             <label for="image">Imagen</label>
             <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">

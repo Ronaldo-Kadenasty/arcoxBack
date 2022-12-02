@@ -24,7 +24,7 @@ class Sales extends Component
     use WithPagination;
 
     public $search, $phone, $client;
-    public $total, $itemsQuantity, $efectivo, $change;
+    public $total, $itemsQuantity, $efectivo, $change, $name;
     
     protected $paginationTheme = 'bootstrap';
 
@@ -36,6 +36,7 @@ class Sales extends Component
         $this->itemsQuantity = 0;  
         $this->client = null;  
         $this->phone = null;  
+        $this->name = null;
     }
 
     public function getClient() {
@@ -46,6 +47,16 @@ class Sales extends Component
                 $query->where('phone', $this->phone);
             }
         })->first();
+
+       
+
+        if($this->client == null) {
+            $this->reset('name', 'phone');
+            $this->dispatchBrowserEvent('warning', 'Cliente no encontrado');
+        } else {
+            $this->name = $this->client->name;
+            $this->phone = $this->client->phone;
+        }
     }
 
     public function render()
@@ -349,9 +360,9 @@ class Sales extends Component
             $printer->setJustification(Printer::JUSTIFY_LEFT);
             $printer->text("Atendio: " . Auth::user()->name . "\n\n");
 
-            if($this->client != null) { // Cliente
+            if($this->name != null) { // Cliente
                 $printer->setJustification(Printer::JUSTIFY_LEFT);
-                $printer->text("Cliente: " . $this->client->name . "\n\n");
+                $printer->text("Cliente: " . $this->name . "\n\n");
             }
 
             foreach ($saleDetails as $product) {   // Productos 

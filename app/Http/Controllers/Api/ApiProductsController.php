@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\BaseController as BaseController;
 use App\Http\Resources\ProductResource;
+use App\Models\Product;
 use App\Models\UdvProduct;
 use Illuminate\Http\Request;
 
-class ApiProductsController extends Controller
+class ApiProductsController extends BaseController
 {
     /**
      * Display a listing of the resource.
@@ -17,18 +18,7 @@ class ApiProductsController extends Controller
     public function index()
     {
         $products = ProductResource::collection(UdvProduct::with(['udv', 'category'])->latest('id')->get());
-
-        return $products;
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
+        return $this->sendResponse($products, 'Products retrieved successfully.');
     }
 
     /**
@@ -39,7 +29,7 @@ class ApiProductsController extends Controller
      */
     public function store(Request $request)
     {
-        //
+       
     }
 
     /**
@@ -51,18 +41,14 @@ class ApiProductsController extends Controller
     public function show($id)
     {
         $product = UdvProduct::where('id',$id)->first();
-        return (new ProductResource($product->loadMissing(['udv', 'category'])))->response();
-    }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
+        if (is_null($product)) {
+            return $this->sendError('Product not found.');
+        }
+        
+        $p = (new ProductResource($product->loadMissing(['udv', 'category'])))->response();
+   
+        return $this->sendResponse($p, 'Product retrieved successfully.');
     }
 
     /**
@@ -72,9 +58,9 @@ class ApiProductsController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, Product $product)
     {
-        //
+       
     }
 
     /**
@@ -83,8 +69,8 @@ class ApiProductsController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
+    public function destroy(Product $product)
     {
-        //
+        
     }
 }

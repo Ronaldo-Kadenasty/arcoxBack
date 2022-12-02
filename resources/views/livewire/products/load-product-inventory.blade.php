@@ -3,6 +3,14 @@
         <div class="col-12 col-md-4">
             <input id="codeLoadProductInventory" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeLoadProductInventory').value)" type="text" class="form-control text-center" placeholder="Cargar producto">
         </div>
+        <div class="col-12 col-md-4">
+            <input id="nameLoadProductInventory" wire:keydown.enter.prevent="ScanName(document.getElementById('nameLoadProductInventory').value)" class="form-control text-center" list="datalistLoadProducts" placeholder="Busca el nombre de un producto...">
+            <datalist id="datalistLoadProducts">
+                @foreach ($products as $product)
+                    <option value="{{ $product->name }}">
+                @endforeach
+            </datalist>
+        </div>
     </div>
     <div class="col-12 col-md-6">
         <label for="provider_id" >Elije el proveedor</label>
@@ -56,7 +64,7 @@
                                         </td>
                                         <td>{{ $item->name }}</td>
                                         <td width="100px">
-                                            <input type="number" id="netCost{{ $item->id }}" wire:keydown.enter="updatePrice({{ $item->id }}, document.getElementById('netCost'+{{ $item->id }}).value)"  value="{{ $item->price }}" class="form-control">
+                                            <input type="number" id="netCost{{ $item->id }}" wire:change="updatePrice({{ $item->id }}, document.getElementById('netCost'+{{ $item->id }}).value)"  value="{{ $item->price }}" class="form-control">
                                         </td>
                                         <td width="100px">
                                             <input type="number" id="load{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, {{ $item->price }}, document.getElementById('load'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">                          
@@ -106,7 +114,8 @@
                     </div>
                     <div class="col-12 col-lg-6">
                         @if ($total > 0)
-                            <button wire:click="loadInventory" class="btn btn-dark">Cargar Almacen</button>
+                            <button onclick="loadProducts()" class="btn btn-dark">Cargar Almacen</button>
+                            {{-- <button wire:click="loadInventory" class="btn btn-dark">Cargar Almacen</button> --}}
                         @endif
                     </div>
                 </div>
@@ -126,9 +135,21 @@
         })
 
         window.addEventListener('resetCodeLoadProductInventory', () => {
-            console.log('reset Input codeLoadProductInventory');
             document.querySelector('#codeLoadProductInventory').value = '';
+            document.querySelector('#nameLoadProductInventory').value = '';
         });
+
+        function loadProducts() {
+            Swal.fire({
+                    title: '¿Seguro que desea cargar los productos al almacén?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Confirmar',
+                }).then((result) => {
+                if (result.isConfirmed) {
+                   @this.loadInventory();
+                }
+            })
+        }
     </script>
 
 </div>

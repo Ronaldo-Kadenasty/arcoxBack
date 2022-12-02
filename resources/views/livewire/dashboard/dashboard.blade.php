@@ -86,7 +86,7 @@
     @can('Ver promociones')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('promotions') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <h6 class="text-center">PROMOCIONES</h6>
+                <img src="{{ asset('images/PROMOCIONES.svg') }}" alt="">
             </a>
         </div>
     @endcan 

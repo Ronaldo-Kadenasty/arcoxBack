@@ -16,8 +16,7 @@ class Settings extends Component
     public $settings;
     // Reglas de validaciones para actualizar datos de las cuentas
     protected $rules = [
-        'settings.*.column_name' => 'required',
-        'settings.*.discount' => 'required',
+        'settings.*.value' => 'required',
     ];
 
     public function mount() {

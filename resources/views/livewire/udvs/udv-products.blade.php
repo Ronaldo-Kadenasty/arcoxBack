@@ -38,7 +38,7 @@
                                             <input type="number" id="udv{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('udv'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">                          
                                         </td>
                                         <td width="100px">
-                                            <input type="number" id="udvStock{{ $item->id }}" wire:keydown.enter="updateMaxStock({{ $item->id }}, document.getElementById('udvStock'+{{ $item->id }}).value)"  value="{{ $item->attributes->udv_max_stock }}" class="form-control">
+                                            <input type="number" id="udvStock{{ $item->id }}" wire:change="updateMaxStock({{ $item->id }}, document.getElementById('udvStock'+{{ $item->id }}).value)"  value="{{ $item->attributes->udv_max_stock }}" class="form-control">
                                         </td>
                                         <td>
                                             ${{ number_format(($item->price * $item->quantity), 2) }}

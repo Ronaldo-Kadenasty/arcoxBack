@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\BaseController as BaseController;
 use App\Http\Resources\UdvResource;
 use App\Models\Udv;
 use Illuminate\Http\Request;
 
-class ApiUdvsController extends Controller
+class ApiUdvsController extends BaseController
 {
     /**
      * Display a listing of the resource.
@@ -17,8 +17,7 @@ class ApiUdvsController extends Controller
     public function index()
     {
         $udvs = UdvResource::collection(Udv::with(['products', 'seller'])->latest('id')->get());
-
-        return $udvs;
+        return $this->sendResponse($udvs, 'Udvs retrieved successfully.');
     }
 
     /**
@@ -51,7 +50,14 @@ class ApiUdvsController extends Controller
     public function show($id)
     {
         $udv = Udv::where('id',$id)->first();
-        return (new UdvResource($udv->loadMissing(['products', 'seller'])))->response();
+
+        if (is_null($udv)) {
+            return $this->sendError('Udv not found.');
+        }
+
+        $u = (new UdvResource($udv->loadMissing(['products', 'seller'])))->response();
+    
+        return $this->sendResponse($u, 'Udv retrieved successfully.');
     }
 
     /**

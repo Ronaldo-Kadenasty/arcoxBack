@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('slug');
             $table->string('name');
             $table->text('address')->nullable()->default(null);
-            $table->string('phone')->nullable()->default(null);
+            $table->string('phone')->unique()->nullable()->default(null);
             $table->string('business')->nullable()->default(null);
             $table->string('email')->unique()->nullable()->default(null);
             $table->timestamp('email_verified_at')->nullable();

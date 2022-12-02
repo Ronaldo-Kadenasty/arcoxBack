@@ -23,7 +23,7 @@ class LoadProductInventory extends Component
         'bills.required' => 'El costo del flete es requerido.',
     ];
     
-    public $products, $total, $itemsQuantity, $bills, $provider_id;
+    public $total, $itemsQuantity, $bills, $provider_id;
 
     public function mount() {
         $this->clearCart();  
@@ -35,7 +35,33 @@ class LoadProductInventory extends Component
     {
         $providers = Providers::all();
         $cart = Cart::getContent()->sortBy('name');
-        return view('livewire.products.load-product-inventory', compact('cart', 'providers'));
+        $products = Product::get();
+        return view('livewire.products.load-product-inventory', compact('cart', 'providers', 'products'));
+    }
+
+    public function ScanName($name, $cant = 1) {
+        $this->dispatchBrowserEvent('resetCodeLoadProductInventory');
+
+        $product = Product::where('name', $name)->first();
+
+        if($product == null || empty($product)) {
+            $this->dispatchBrowserEvent('warning', 'El producto no esta registrado, registrelo');
+        } else {
+            if($this->InCart($product->id)) {
+                $cart = Cart::get($product->id);
+                $this->increaseQuantity($product->id, $cart->price);
+                return;
+            }
+
+            Cart::add($product->id, $product->name, 0, $cant, array(
+                'image' => $product->image,
+            ));
+
+            $this->total = Cart::getTotal();
+            $this->itemsQuantity = Cart::getTotalQuantity();
+
+            $this->dispatchBrowserEvent('success', 'Producto agregado');
+        }
     }
 
     public function ScanCode($barcode, $cant = 1) {
@@ -187,8 +213,6 @@ class LoadProductInventory extends Component
      
         try {
             $items = Cart::getContent();
-            $settings = Setting::where('column_name','Ganancia')->first();
-            $procentage_de_ganancia = $settings->value;
             foreach($items as $item) {  // crea un nuevo producto en el inventario de udv
                 $product = Product::find($item->id);
 
@@ -203,7 +227,7 @@ class LoadProductInventory extends Component
                 $porcentage_de_flete = (($precio_total_producto * 100) / $this->total);
                 $costo_de_flete = (($this->bills * $porcentage_de_flete)/100);
                 $costo_neto_producto = ($precio_total_producto + $costo_de_flete) / $piezas_totales;
-                $precio_calculado = (($costo_neto_producto * $procentage_de_ganancia)/100) + $costo_neto_producto;
+                $precio_calculado = (($costo_neto_producto * $product->profit_percentage)/100) + $costo_neto_producto;
 
                 $product->stock = $product->stock + $piezas_totales;
                 $product->provider_id = $this->provider_id;

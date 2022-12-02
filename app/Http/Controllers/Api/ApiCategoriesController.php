@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\BaseController as BaseController;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 use Illuminate\Http\Request;
 
-class ApiCategoriesController extends Controller
+class ApiCategoriesController extends BaseController
 {
     /**
      * Display a listing of the resource.
@@ -17,8 +17,7 @@ class ApiCategoriesController extends Controller
     public function index()
     {
         $categories = CategoryResource::collection(Category::with(['products'])->latest('id')->get());
-
-        return $categories;
+        return $this->sendResponse($categories, 'Categories retrieved successfully.');
     }
 
     /**
@@ -50,7 +49,15 @@ class ApiCategoriesController extends Controller
      */
     public function show($id)
     {
-        //
+        $category = Category::where('id',$id)->first();
+
+        if (is_null($category)) {
+            return $this->sendError('Category not found.');
+        }
+        
+        $c = (new CategoryResource($category->loadMissing(['products'])))->response();
+   
+        return $this->sendResponse($c, 'Category retrieved successfully.');
     }
 
     /**

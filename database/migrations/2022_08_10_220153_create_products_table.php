@@ -16,17 +16,18 @@ return new class extends Migration
     {
         Schema::create('products', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->string('slug');
-            $table->string('name');
+            $table->string('slug')->unique();
+            $table->string('name')->unique();
             $table->text('description')->nullable()->default(null);
             $table->integer('stock')->default(0);
-            $table->string('barcode');
+            $table->integer('udv_max_stock')->default(30);
+            $table->string('barcode')->unique();
             $table->decimal('net_cost',10,2)->default(0);
             $table->decimal('price',10,2)->default(0);
             $table->decimal('last_price',10,2)->default(0);
             $table->integer('total_package')->default(0);
             $table->integer('pieces_per_package')->nullable()->default(null);
-            $table->integer('udv_max_stock')->default(10);
+            $table->decimal('profit_percentage',10,2)->default(0);
             $table->string('image')->nullable()->default(null);
             $table->enum('type', ['package', 'piece']);
             $table->unsignedBigInteger('piece_id')->nullable()->default(null);

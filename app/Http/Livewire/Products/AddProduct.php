@@ -14,17 +14,20 @@ class AddProduct extends Component
 {
     use WithFileUploads;
 
-    public $name, $description, $barcode, $category_id, $image, $type, $piece, $pieces_per_package;
+    public $name, $description, $barcode, $category_id, $image, $type, $piece, $pieces_per_package, $profit_percentage;
     
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
+        'name.unique' => 'El nombre de este producto ya existe.',
         'description.required' => 'La descripción es requerida.',
         'barcode.required' => 'La código de barras es requerido.',
+        'barcode.unique' => 'La código de barras ya existe.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
         'type.required' => 'El tipo de producto es requerido.',
         'piece.required' => 'La pieza del paquete es requerida.',
         'pieces_per_package.required' => 'Las piezas por paquete son requeridas.',
+        'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
     ];
 
     public function render()
@@ -37,12 +40,13 @@ class AddProduct extends Component
 
     public function save() {
         $this->validate([
-            'name' => 'required',
+            'name' => 'required|unique:products',
             'description' => 'required',
-            'barcode' => 'required',
+            'barcode' => 'required|unique:products',
             'category_id' => 'required',
             'image' => 'required',
             'type' => 'required',
+            'profit_percentage' => 'required',
         ]);
 
         if($this->type == 'package') {
@@ -72,6 +76,7 @@ class AddProduct extends Component
 
 
             $product->type = $this->type;
+            $product->profit_percentage = $this->profit_percentage;
             if($this->type == 'package') {
                 
                 $piece = Product::where('name', $this->piece)->first();

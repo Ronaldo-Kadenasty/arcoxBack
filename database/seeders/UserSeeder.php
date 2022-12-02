@@ -40,5 +40,13 @@ class UserSeeder extends Seeder
             'email' => 'vendedor@arcox.com',
             'password' => bcrypt('M@rco1996'),
         ]);
+        User::create([
+            'name' => 'Fake Administrator',
+            'slug' => 'fake-administrator',
+            'address' => 'Xalapa, Veracruz, México.',
+            'phone' => '2283456792',
+            'email' => 'fakeadmin@arcox.com',
+            'password' => bcrypt('M@rco1996'),
+        ]);
     }
 }

@@ -14,17 +14,19 @@ class EditProduct extends Component
 {
     use WithFileUploads;
 
-    public $product, $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image, $tempImg;
+    public $product, $name, $description, $stock, $barcode, $net_cost, $price, $category_id, $image, $tempImg, $profit_percentage;
 
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
+        'name.unique' => 'El nombre de este producto ya existe.',
         'description.required' => 'La descripción es requerida.',
         'stock.required' => 'La cantidad es requerida.',
         'barcode.required' => 'La código de barras es requerido.',
-        'net_cost.required' => 'El costo neto es requerido.',
+        'barcode.unique' => 'La código de barras ya existe.',
         'price.required' => 'El precio es requerido.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
+        'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
     ];
 
     public function mount($product_id) { 
@@ -35,6 +37,7 @@ class EditProduct extends Component
         $this->barcode = $this->product->barcode;
         $this->net_cost = $this->product->net_cost;
         $this->price = $this->product->price;
+        $this->profit_percentage = $this->product->profit_percentage;
         $this->category_id = $this->product->category_id;
         $this->image = $this->product->image;
         $this->tempImg = $this->product->image;
@@ -49,13 +52,13 @@ class EditProduct extends Component
 
     public function update() {
         $this->validate([
-            'name' => 'required',
+            'name' => 'required|unique:products,name,'.$this->product->id,
             'description' => 'required',
             'stock' => 'required',
-            'barcode' => 'required',
-            'net_cost' => 'required',
+            'barcode' => 'required|unique:products,barcode,'.$this->product->id,
             'price' => 'required',
             'category_id' => 'required',
+            'profit_percentage' => 'required',
         ]);
 
         try {
@@ -64,8 +67,8 @@ class EditProduct extends Component
             $this->product->description = $this->description;
             $this->product->stock = $this->stock;
             $this->product->barcode = $this->barcode;
-            $this->product->net_cost = $this->net_cost;
             $this->product->price = $this->price;
+            $this->product->profit_percentage = $this->profit_percentage;
             $this->product->category_id = $this->category_id;
 
             if($this->image != $this->product->image) { 

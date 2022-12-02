@@ -15,6 +15,7 @@ class EditUser extends Component
         'name.required' => 'El nombre es requerido.',
         'address.required' => 'La dirección es requerida.',
         'phone.required' => 'El telefono es requerido.',
+        'phone.unique' => 'El telefono ya existe.',
         'business.required' => 'El nombre de la tienda es requerido.',
         'email.required' => 'El correo electronico es requerido.',
         'email.unique' => 'El correo electronico ya existe.',
@@ -39,7 +40,7 @@ class EditUser extends Component
         $this->validate([
             'name' => 'required',
             'address' => 'required',
-            'phone' => 'required',
+            'phone' => 'required|unique:users,phone,'.$this->user->id,
             'business' => '',
             'email' => 'required|email|unique:users,email,'.$this->user->id,
         ]);

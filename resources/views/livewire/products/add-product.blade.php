@@ -46,16 +46,6 @@
             @enderror
         </div>
         <div class="col-12 col-md-4">
-            <label for="image">Imagen</label>
-            <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">
-            @error('image')
-                <span class="invalid-feedback" role="alert">
-                    <strong style="color:red!important">{{ $message }}</strong>
-                </span>
-            @enderror
-            <div wire:loading wire:target="image">Subiendo...</div>
-        </div>
-        <div class="col-12 col-md-4">
             <label for="type">Tipo de producto</label>
             <select wire:model="type" class="@error('type') is-invalid @enderror form-control">
                 <option value="" selected>Selecciona el tipo de producto</option>
@@ -68,28 +58,19 @@
                 </span>
             @enderror
         </div>
-        {{-- @if ($type)
-            <div class="col-12 col-md-3">
-                <label for="stock">
-                    @if ($type == 'piece')
-                        Cantidad de piezas
-                    @else
-                        Cantidad de paquetes
-                    @endif
-                </label>
-                <input wire:model="stock" type="number" class="@error('stock') is-invalid @enderror form-control" placeholder="Cantidad de producto">
-                @error('stock')
-                    <span class="invalid-feedback" role="alert">
-                        <strong style="color:red!important">{{ $message }}</strong>
-                    </span>
-                @enderror
-            </div>
-        @endif --}}
-       
+        <div class="col-12 col-md-4">
+            <label for="profit_percentage">Porcentage de ganancia</label>
+            <input wire:model="profit_percentage" type="text" class="@error('profit_percentage') is-invalid @enderror form-control" placeholder="Porcentage de ganancia de 0 al 100">
+            @error('profit_percentage')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+        </div>       
       
         @if ($type == 'package')
             <div class="col-12 col-md-4">
-                <label for="productDataList" class="form-label">Elige la pieza del paquete</label>
+                <label for="productDataList" class="form-label">Nombre del producto</label>
                 <input wire:model.defer="piece" class="@error('piece') is-invalid @enderror form-control" list="datalistOptions" id="productDataList" placeholder="Busca el nombre de un producto...">
                 <datalist id="datalistOptions">
                     @foreach ($products as $product)
@@ -112,6 +93,16 @@
                 @enderror
             </div>
         @endif
+        <div class="col-12 col-md-4">
+            <label for="image">Imagen</label>
+            <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">
+            @error('image')
+                <span class="invalid-feedback" role="alert">
+                    <strong style="color:red!important">{{ $message }}</strong>
+                </span>
+            @enderror
+            <div wire:loading wire:target="image">Subiendo...</div>
+        </div>
    
        
         <div class="col-12 d-flex justify-content-center mt-4">

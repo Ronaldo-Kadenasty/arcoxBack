@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\BaseController as BaseController;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 
-class ApiUsersController extends Controller
+class ApiUsersController extends BaseController
 {
     /**
      * Display a listing of the resource.
@@ -17,8 +17,7 @@ class ApiUsersController extends Controller
     public function index()
     {
         $sellers = UserResource::collection(User::with(['udv'])->latest('id')->get());
-
-        return $sellers;
+        return $this->sendResponse($sellers, 'Sellers retrieved successfully.'); 
     }
 
     /**
@@ -51,7 +50,14 @@ class ApiUsersController extends Controller
     public function show($id)
     {
         $user = User::where('id',$id)->first();
-        return (new UserResource($user->loadMissing(['udv'])))->response();
+
+        if (is_null($user)) {
+            return $this->sendError('Seller not found.');
+        }
+   
+        $u = (new UserResource($user->loadMissing(['udv'])))->response();
+        
+        return $this->sendResponse($u, 'Seller retrieved successfully.');
     }
 
     /**
