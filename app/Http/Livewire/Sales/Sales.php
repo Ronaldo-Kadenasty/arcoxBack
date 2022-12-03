@@ -62,7 +62,8 @@ class Sales extends Component
     public function render()
     {
         $cart = Cart::getContent()->sortBy('name');
-        return view('livewire.sales.sales', compact('cart'));
+        $products = Product::get();
+        return view('livewire.sales.sales', compact('cart', 'products'));
     }
 
     public function ACash($value) {
@@ -82,10 +83,16 @@ class Sales extends Component
         'saveSale',
     ];
 
-    public function ScanCode($barcode, $cant = 1) {
+    public function ScanCode($code, $type, $cant = 1) {
         $this->dispatchBrowserEvent('resetBarcodeInput');
          
-        $product = Product::where('barcode', $barcode)->first();
+        $product = null;
+        if($type == 'code') {
+            $product = Product::where('barcode', $code)->first();
+        } else {
+            $product = Product::where('name', $code)->first();
+        }
+
         if($cant == null || empty($cant)) {
             $cant = 1;
         }

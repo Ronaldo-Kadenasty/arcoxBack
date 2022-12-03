@@ -16,6 +16,7 @@ class SaleResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'sale_code' => $this->sale_code,
             'total' => $this->total,
             'items' => $this->items,
             'cash' => $this->cash,

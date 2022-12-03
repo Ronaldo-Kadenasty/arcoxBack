@@ -15,7 +15,7 @@ class UdvProducts extends Component
 {
     protected $listeners = ['updateComponent' => '$refresh'];
     
-    public $udv, $products, $total, $itemsQuantity;
+    public $udv, $total, $itemsQuantity;
 
     public function mount($udv_id) {
         $this->udv = Udv::where('id', $udv_id)->first();
@@ -47,13 +47,18 @@ class UdvProducts extends Component
     public function render()
     {
         $cart = Cart::getContent()->sortBy('name');
-        return view('livewire.udvs.udv-products', compact('cart'));
+        $products = Product::get();
+        return view('livewire.udvs.udv-products', compact('cart', 'products'));
     }
 
-    public function ScanCode($barcode, $cant = 1) {
+    public function ScanCode($code, $type, $cant = 1) {
         $this->dispatchBrowserEvent('resetCodeUdvInput');
-
-        $product = Product::where('barcode', $barcode)->first();
+        $product = null;
+        if($type == 'code') {
+            $product = Product::where('barcode', $code)->first();
+        } else {
+            $product = Product::where('name', $code)->first();
+        }
 
         if($product == null || empty($product)) {
             $this->dispatchBrowserEvent('warning', 'El producto no esta registrado');
@@ -381,7 +386,7 @@ class UdvProducts extends Component
         }
     }
 
-     public function saveSale() {
+     public function loadUdv() {
         if($this->total <= 0) {
             $this->dispatchBrowserEvent('warning', 'Agrega productos a la venta');
             return;

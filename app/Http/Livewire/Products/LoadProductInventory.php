@@ -39,35 +39,14 @@ class LoadProductInventory extends Component
         return view('livewire.products.load-product-inventory', compact('cart', 'providers', 'products'));
     }
 
-    public function ScanName($name, $cant = 1) {
+    public function ScanCode($code, $type, $cant = 1) {
         $this->dispatchBrowserEvent('resetCodeLoadProductInventory');
-
-        $product = Product::where('name', $name)->first();
-
-        if($product == null || empty($product)) {
-            $this->dispatchBrowserEvent('warning', 'El producto no esta registrado, registrelo');
+        $product = null;
+        if($type == 'code') {
+            $product = Product::where('barcode', $code)->first();
         } else {
-            if($this->InCart($product->id)) {
-                $cart = Cart::get($product->id);
-                $this->increaseQuantity($product->id, $cart->price);
-                return;
-            }
-
-            Cart::add($product->id, $product->name, 0, $cant, array(
-                'image' => $product->image,
-            ));
-
-            $this->total = Cart::getTotal();
-            $this->itemsQuantity = Cart::getTotalQuantity();
-
-            $this->dispatchBrowserEvent('success', 'Producto agregado');
+            $product = Product::where('name', $code)->first();
         }
-    }
-
-    public function ScanCode($barcode, $cant = 1) {
-        $this->dispatchBrowserEvent('resetCodeLoadProductInventory');
-
-        $product = Product::where('barcode', $barcode)->first();
 
         if($product == null || empty($product)) {
             $this->dispatchBrowserEvent('warning', 'El producto no esta registrado, registrelo');
@@ -251,6 +230,14 @@ class LoadProductInventory extends Component
 
                     $product->total_package = $product->total_package + $item->quantity;
                 } else {
+                    // Si se carga piezas sueltas calcular el total de paquetes que estas conforman
+                    $pieces = $product->stock + $piezas_totales;
+                    $total_package = floor($pieces / 20);
+                    if($product->package) {  
+                        $product->package->total_package = $total_package;
+                        $product->package->update();
+                    }
+
                     $product->net_cost = $costo_neto_producto;
                     if($product->price < $precio_calculado) {
                         $product->price = $precio_calculado;

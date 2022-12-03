@@ -5,7 +5,15 @@
     <div class="mb-4"></div>
     <div class="row col-12 d-flex justify-content-center mb-4 mt-2">
         <div class="col-12 col-md-4">
-            <input id="barcode" wire:keydown.enter.prevent="ScanCode(document.getElementById('barcode').value)" type="text" class="form-control text-center" placeholder="Buscar producto">
+            <input id="barcode" wire:keydown.enter.prevent="ScanCode(document.getElementById('barcode').value, 'code')" type="text" class="form-control text-center" placeholder="Buscar producto">
+        </div>
+        <div class="col-12 col-md-4">
+            <input id="nameSaleProducts" wire:keydown.enter.prevent="ScanCode(document.getElementById('nameSaleProducts').value, 'name')" class="form-control text-center" list="datalistSaleProducts" placeholder="Busca el nombre de un producto..." autocomplete="off">
+            <datalist id="datalistSaleProducts">
+                @foreach ($products as $product)
+                    <option value="{{ $product->name }}">
+                @endforeach
+            </datalist>
         </div>
     </div>
     <div class="col-12 col-md-8">
@@ -30,6 +38,7 @@
         window.addEventListener('resetBarcodeInput', () => {
             console.log('reset Input barcode');
             document.querySelector('#barcode').value = '';
+            document.querySelector('#nameSaleProducts').value = '';
         });
     </script>
 

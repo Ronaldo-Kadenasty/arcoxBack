@@ -1,10 +1,10 @@
 <div class="row d-flex justify-content-center align-items-top mt-4">
     <div class="row col-12 d-flex justify-content-center mb-4">
         <div class="col-12 col-md-4">
-            <input id="codeLoadProductInventory" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeLoadProductInventory').value)" type="text" class="form-control text-center" placeholder="Cargar producto">
+            <input id="codeLoadProductInventory" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeLoadProductInventory').value, 'code')" type="text" class="form-control text-center" placeholder="Cargar producto">
         </div>
         <div class="col-12 col-md-4">
-            <input id="nameLoadProductInventory" wire:keydown.enter.prevent="ScanName(document.getElementById('nameLoadProductInventory').value)" class="form-control text-center" list="datalistLoadProducts" placeholder="Busca el nombre de un producto...">
+            <input id="nameLoadProductInventory" wire:keydown.enter.prevent="ScanCode(document.getElementById('nameLoadProductInventory').value, 'name')" class="form-control text-center" list="datalistLoadProducts" placeholder="Busca el nombre de un producto..." autocomplete="off">
             <datalist id="datalistLoadProducts">
                 @foreach ($products as $product)
                     <option value="{{ $product->name }}">

@@ -26,12 +26,14 @@ class ApiSaleController extends BaseController
     {
    
         $validator = Validator::make($request->all(), [
+            'sale_code' => 'required',
             'total' => 'required',
             'items' => 'required',
             'cash' => 'required',
             'change' => 'required',
             'client_id' => '',
             'seller_id' => 'required',
+            'udv_id' => 'required',
             'products' => 'required',
         ]);
 
@@ -45,12 +47,14 @@ class ApiSaleController extends BaseController
 
         try {
             $sale = Sale::create([
+                'sale_code' => $request->sale_code,
                 'total' => $request->total,
                 'items' => $request->items,
                 'cash' => $request->cash,
                 'change' => $request->change,
                 'client_id' => $request->client_id,
                 'seller_id' => $request->seller_id,
+                'udv_id' => $request->udv_id,
             ]);
 
             if($sale) {

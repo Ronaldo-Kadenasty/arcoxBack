@@ -1,7 +1,15 @@
 <div class="row d-flex justify-content-center align-items-top mt-4">
     <div class="row col-12 d-flex justify-content-center mb-4">
         <div class="col-12 col-md-4">
-            <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value)" type="text" class="form-control text-center" placeholder="Cargar producto">
+            <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value, 'code')" type="text" class="form-control text-center" placeholder="Cargar producto">
+        </div>
+        <div class="col-12 col-md-4">
+            <input id="nameUdvProducts" wire:keydown.enter.prevent="ScanCode(document.getElementById('nameUdvProducts').value, 'name')" class="form-control text-center" list="datalistLoadUdvs" placeholder="Busca el nombre de un producto..." autocomplete="off">
+            <datalist id="datalistLoadUdvs">
+                @foreach ($products as $product)
+                    <option value="{{ $product->name }}">
+                @endforeach
+            </datalist>
         </div>
     </div>
     <div class="col-12 col-md-9">
@@ -57,7 +65,7 @@
                     <h5 class="text-center text-muted">Agregar producto a la unidad</h5>
                 @endif
 
-                <div wire:loading.inline wire:target="saveSale">
+                <div wire:loading.inline wire:target="loadUdv">
                     <h4 class="text-danger text-center">Cargando unidad...</h4>
                 </div>
                 
@@ -84,7 +92,7 @@
                     </div>
                     <div class="col-12 col-lg-6">
                         @if ($total > 0)
-                            <button wire:click="saveSale" class="btn btn-dark">Cargar unidad</button>
+                            <button onclick="loadUdv()" class="btn btn-dark">Cargar unidad</button>
                         @endif
                     </div>
                 </div>
@@ -106,7 +114,20 @@
         window.addEventListener('resetCodeUdvInput', () => {
             console.log('reset Input codeUdv');
             document.querySelector('#codeUdv').value = '';
+            document.querySelector('#nameUdvProducts').value = '';
         });
+
+        function loadUdv() {
+            Swal.fire({
+                    title: '¿Seguro que desea cargar los productos en la UDV?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Confirmar',
+                }).then((result) => {
+                if (result.isConfirmed) {
+                   @this.loadUdv();
+                }
+            })
+        }
     </script>
 
 </div>
