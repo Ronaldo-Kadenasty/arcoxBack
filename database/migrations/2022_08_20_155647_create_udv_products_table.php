@@ -31,12 +31,14 @@ return new class extends Migration
             $table->string('image')->nullable()->default(null);
             $table->enum('type', ['package', 'piece']);
 
-           
-            $table->unsignedBigInteger('piece_id')->nullable()->default(null);
+            $table->string('piece_barcode')->nullable()->default(null);
+            $table->integer('total_pieces')->nullable()->default(0);
+
+            // $table->unsignedBigInteger('piece_id')->nullable()->default(null);
             $table->unsignedBigInteger('category_id');
             $table->unsignedBigInteger('udv_id');
 
-            $table->foreign('piece_id')->references('id')->on('products')->onDelete('cascade');
+            // $table->foreign('piece_id')->references('id')->on('products')->onDelete('cascade');
             $table->foreign('category_id')->references('id')->on('categories')->onDelete('cascade');
             $table->foreign('udv_id')->references('id')->on('udvs')->onDelete('cascade');
             $table->timestamps();

@@ -16,11 +16,11 @@
             </datalist>
         </div>
     </div>
-    <div class="col-12 col-md-8">
+    <div class="col-12 col-md-7">
         @include('livewire.sales.partials.detail')
     </div>
    
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-5">
         @include('livewire.sales.partials.client')
         @include('livewire.sales.partials.total')
         @include('livewire.sales.partials.denominations')

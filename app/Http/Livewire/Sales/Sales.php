@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Sales;
 
 use App\Models\Denomination;
 use App\Models\Product;
+use App\Models\PromotionDetail;
 use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\User;
@@ -63,7 +64,8 @@ class Sales extends Component
     {
         $cart = Cart::getContent()->sortBy('name');
         $products = Product::get();
-        return view('livewire.sales.sales', compact('cart', 'products'));
+        $promotions = PromotionDetail::with(['product', 'giftProduct', 'promotion'])->where('status', true)->get();
+        return view('livewire.sales.sales', compact('cart', 'products', 'promotions'));
     }
 
     public function ACash($value) {
@@ -401,5 +403,23 @@ class Sales extends Component
         }
     }
 
+
+    public function addPromotion($promotionDetailId) {
+        $promotion = PromotionDetail::with(['promotion', 'product', 'giftProduct'])->where('id', $promotionDetailId)->first();
+
+        if($promotion->promotion->name == 'Producto regalado') {
+            Cart::add($promotion->giftProduct->id, $promotion->giftProduct->name, 0, 1, array(
+                'image' => $promotion->giftProduct->image,
+                'barcode' => $promotion->giftProduct->barcode
+            ));
+        } 
+
+        if($promotion->promotion->name == '3 X 2') {
+
+        }
+
+
+        dd($promotion->giftProduct->id);
+    }
 
 }

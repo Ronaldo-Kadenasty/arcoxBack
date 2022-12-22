@@ -15,12 +15,8 @@ return new class extends Migration
     {
         Schema::create('promotions', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->string('name');
-            $table->text('description')->nullable()->default(null);
-            $table->boolean('status')->default(false);
-            $table->boolean('activate_by_date')->default(false);
-            $table->timestamp('from')->nullable()->default(null);
-            $table->timestamp('to')->nullable()->default(null);
+            $table->string('code')->unique();
+            $table->text('description');
             $table->timestamps();
         });
     }

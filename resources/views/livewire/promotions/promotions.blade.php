@@ -12,28 +12,17 @@
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
             <thead>
-                <th>Nombre de promoción</th>
+                <th>Tipo de promoción</th>
                 <th>Descripción</th>
-                <th>Estatus</th>
-                <th>Fecha limite de promoción</th>
                 <th>Productos de la promoción</th>
                 <th>Editar</th>
             </thead>
             <tbody>
                 @foreach ($promotions as $promotion)
                     <tr>
-                        <td>{{ $promotion->name }}</td>
+                        <td>{{ $promotion->code }}</td>
                         <td class="text-wrap">{{ $promotion->description }}</td>
-                        <td>
-                            <button wire:click.prevent="changeStatus({{ $promotion->id }})" class="btn @if($promotion->status) btn-danger @else btn-primary @endif">@if($promotion->status) Desactivar @else Activar @endif</button>
-                        </td>
-                        <td>
-                            @if($promotion->activate_by_date)
-                                Promoción valida del <b>{{ $promotion->from }}</b> al <b>{{ $promotion->to }}</b> 
-                            @else 
-                                Sin limite mientras este activa
-                            @endif
-                        </td>
+
                         <td>
                             <button wire:click.prevent="viewDetails({{ $promotion->id }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#promotionDetail"><i class="fas fa-info-circle"></i></button>
                         </td>
@@ -63,13 +52,21 @@
                 </div>
                 <table class="table table-striped text-nowrap" wire:loading.remove wire:target="viewDetails">
                     <thead>
-                        <th>Producto</th>
+                        <th>Producto en promoción</th>
+                        <th>Producto regalado</th>
                     </thead>
                     <tbody>
                         @if($promotionDetails)
                             @foreach ($promotionDetails as $detail)
                                 <tr>
                                     <td>{{ $detail->product->name }}</td>
+                                    <td>
+                                        @if ($detail->promotion->name == 'Producto regalado')
+                                            {{ $detail->giftProduct->name }}
+                                        @else
+                                            {{ $detail->product->name }}
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach 
                         @endif

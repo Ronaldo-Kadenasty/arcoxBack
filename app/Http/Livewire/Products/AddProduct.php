@@ -24,6 +24,9 @@ class AddProduct extends Component
         'barcode.unique' => 'La código de barras ya existe.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
+        'image.image' => 'El archivo debe ser una imagen.',
+        'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
+        'image.max' => 'La imagen debe pesar menos de 1mb.',
         'type.required' => 'El tipo de producto es requerido.',
         'piece.required' => 'La pieza del paquete es requerida.',
         'pieces_per_package.required' => 'Las piezas por paquete son requeridas.',
@@ -44,7 +47,7 @@ class AddProduct extends Component
             'description' => 'required',
             'barcode' => 'required|unique:products',
             'category_id' => 'required',
-            'image' => 'required',
+            'image' => 'required|image|mimes:jpeg,png,jpg|max:500',
             'type' => 'required',
             'profit_percentage' => 'required',
         ]);

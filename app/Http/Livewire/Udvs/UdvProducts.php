@@ -406,7 +406,7 @@ class UdvProducts extends Component
                             'slug' => $product->slug,
                             'name' => $product->name,
                             'description' => $product->description,
-                            'stock' => $stock = $item->quantity,
+                            'stock' => $item->quantity,
                             'udv_max_stock' => $product->udv_max_stock,
                             'barcode' => $product->barcode,
                             'net_cost' => $product->net_cost,
@@ -415,6 +415,10 @@ class UdvProducts extends Component
                             'pieces_per_package' => $product->pieces_per_package,
                             'image' => $product->image,
                             'type' => $product->type == 'Paquete' ? 'package' : 'piece',
+
+                            'piece_barcode' => $product->type == 'Paquete' ? $product->piece->barcode : null,
+                            'total_pieces' => $product->type == 'Paquete' ? $item->quantity * $product->pieces_per_package : 0,
+                        
                             'piece_id' => $product->piece_id,
                             'category_id' => $product->category_id,
                             'udv_id' => $this->udv->id,
@@ -430,6 +434,7 @@ class UdvProducts extends Component
                             $product->piece->total_package = $total_package;
                             $product->piece->stock = $stock;
                             $product->piece->save();
+
                         } else {
                             if($product->package) {
                                 $stock = $product->stock - $item->quantity;
@@ -462,6 +467,9 @@ class UdvProducts extends Component
                         $rest = $item->quantity - $old_item->stock;
 
                         $old_item->stock = $item->quantity;
+
+                        $old_item->total_pieces = $product->type == 'Paquete' ? $item->quantity * $product->pieces_per_package : 0;
+                        
                         $old_item->save();
 
                         if($product->type == 'Paquete') {
@@ -523,6 +531,10 @@ class UdvProducts extends Component
                         'pieces_per_package' => $product->pieces_per_package,
                         'image' => $product->image,
                         'type' => $product->type == 'Paquete' ? 'package' : 'piece',
+
+                        'piece_barcode' => $product->type == 'Paquete' ? $product->piece->barcode : null,
+                        'total_pieces' => $product->type == 'Paquete' ? $item->quantity * $product->pieces_per_package : 0,
+                        
                         'piece_id' => $product->piece_id,
                         'category_id' => $product->category_id,
                         'udv_id' => $this->udv->id,

@@ -26,6 +26,9 @@ class EditProduct extends Component
         'price.required' => 'El precio es requerido.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
+        'image.image' => 'El archivo debe ser una imagen.',
+        'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
+        'image.max' => 'La imagen debe pesar menos de 1mb.',
         'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
     ];
 
@@ -73,6 +76,10 @@ class EditProduct extends Component
 
             if($this->image != $this->product->image) { 
                 if(isset($this->image)) {
+                    $this->validate([
+                        'image' => 'image|mimes:jpeg,png,jpg|max:500',
+                    ]);
+                   
                     $file = $this->image;
                     $fileExtension = $file->getClientOriginalExtension();
                     $filename = date("Ymd-hisa.").$fileExtension;
@@ -105,4 +112,5 @@ class EditProduct extends Component
         }
         
     }
+    
 }

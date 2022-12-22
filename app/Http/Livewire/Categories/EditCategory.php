@@ -17,6 +17,10 @@ class EditCategory extends Component
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
         'description.required' => 'La descripción es requerida.',
+        'image.required' => 'La imagen es requerida.',
+        'image.image' => 'El archivo debe ser una imagen.',
+        'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
+        'image.max' => 'La imagen debe pesar menos de 1mb.',
     ];
 
     public function mount($category_id) { 
@@ -45,6 +49,9 @@ class EditCategory extends Component
 
             if($this->image != $this->category->image) { 
                 if(isset($this->image)) {
+                    $this->validate([
+                        'image' => 'image|mimes:jpeg,png,jpg|max:500',
+                    ]);
                     $file = $this->image;
                     $fileExtension = $file->getClientOriginalExtension();
                     $filename = date("Ymd-hisa.").$fileExtension;

@@ -11,45 +11,33 @@ use Throwable;
 
 class AddPromotion extends Component
 {
-    public $name, $description, $activate_by_date, $from, $to;
+    public $code, $description;
 
     protected $messages = [
-        'name.required' => 'El nombre de la promoción es requerido.',
-        'activate_by_date.required' => 'La Promoción por fecha es requerido.',
-        'from.required' => 'La fecha de Inicio de promoción es requerida.',
-        'to.required' => 'La fecha de Fin de promoción es requerida.',
+        'code.required' => 'El nombre de la promoción es requerido.',
     ];
 
     public function render()
     {
+        $promotion_types = array(
+            'CxP' => 'Cantidad de compra regala productos', 
+            'CPxP' => 'Cantidad de productos regala productos', 
+            'DxC' => 'Maximo descuento por compra'
+        );
         $products = Product::all();
-        return view('livewire.promotions.add-promotion', compact('products'));
+        return view('livewire.promotions.add-promotion', compact('products', 'promotion_types'));
     }
-
-    
 
     public function save() {
         $this->validate([
-            'name' => 'required',
-            'activate_by_date' => 'required',
+            'code' => 'required',
         ]);
-
-        if($this->activate_by_date) {
-            $this->validate([
-                'from' => 'required',
-                'to' => 'required',
-            ]);
-        }
-
 
         try {
           
             Promotion::create([
-                'name' => $this->name,
+                'code' => $this->code,
                 'description' => $this->description,
-                'activate_by_date' => $this->activate_by_date,
-                'from' => $this->from,
-                'to' => $this->to,
             ]);
 
             $this->dispatchBrowserEvent('success', 'Promoción creada correctamente');

@@ -17,6 +17,10 @@ class AddCategory extends Component
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
         'description.required' => 'La descripción es requerida.',
+        'image.required' => 'La imagen es requerida.',
+        'image.image' => 'El archivo debe ser una imagen.',
+        'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
+        'image.max' => 'La imagen debe pesar menos de 1mb.',
     ];
 
     public function render()
@@ -37,6 +41,10 @@ class AddCategory extends Component
             $category->description = $this->description;
 
             if(isset($this->image)) {
+                $this->validate([
+                    'image' => 'image|mimes:jpeg,png,jpg|max:500',
+                ]);
+
                 $file = $this->image;
                 $fileExtension = $file->getClientOriginalExtension();
                 $filename = date("Ymd-hisa.").$fileExtension;

@@ -34,13 +34,13 @@ class UdvProduct extends Model
         return $this->belongsTo(Category::class);
     }
 
-    public function piece() { 
-        return $this->belongsTo(UdvProduct::class, 'piece_id');
-    }
+    // public function piece() { 
+    //     return $this->belongsTo(UdvProduct::class, 'piece_id');
+    // }
 
     /** Relaciones uno a uno */
-    public function package() { 
-        return $this->hasOne(UdvProduct::class, 'piece_id');
-    }
+    // public function package() { 
+    //     return $this->hasOne(UdvProduct::class, 'piece_id');
+    // }
 
 }

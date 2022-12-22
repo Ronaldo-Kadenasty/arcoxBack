@@ -22,4 +22,8 @@ class PromotionDetail extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function promotionProducts() {
+        return $this->hasMany(PromotionProduct::class);
+    }
+
 }

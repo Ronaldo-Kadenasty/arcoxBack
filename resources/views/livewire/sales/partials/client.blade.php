@@ -1,4 +1,44 @@
 
+
+<div class="card col-12">
+    <div class="row card-body col-12">
+
+        <div class="col-12 mt-4">
+
+            <div class="table-responsive">
+                <table class="table table-sm text-nowrap">
+                    <thead>
+                        <th>Tipo</th>
+                        <th>Producto en promoción</th>
+                        <th>Producto regalado</th>
+                        <th></th>
+                    </thead>
+                    <tbody>
+
+                        @foreach ($promotions as $detail)
+                            <tr>
+                                <td>{{ $detail->promotion->name }}</td>
+                                <td>{{ $detail->product->name }}</td>
+                                <td>
+                                    @if ($detail->promotion->name == 'Producto regalado')
+                                        {{ $detail->giftProduct->name }}
+                                    @else
+                                        {{ $detail->product->name }}
+                                    @endif
+                                </td>
+                                <td>
+                                    <button wire:click="addPromotion({{ $detail->id }})" class="btn btn-primary">Aplicar</button>
+                                </td>
+                            </tr>
+                        @endforeach 
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
 <div class="card col-12">
     <div class="row card-body col-12">
         <div class="col-12 col-lg-9">

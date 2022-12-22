@@ -27,12 +27,12 @@ class Promotions extends Component
     }
 
     public function viewDetails($promotion_id) {
-        $this->promotionDetails = PromotionDetail::with('product')->where('promotion_id', $promotion_id)->get();
+        $this->promotionDetails = PromotionDetail::with(['product', 'giftProduct'])->where('promotion_id', $promotion_id)->get();
     }
 
     public function changeStatus($promotion_id) {
         $promotion = Promotion::find($promotion_id);
         $promotion->status = $promotion->status == false ? true : false;
-        $promotion->update();
+        $promotion->update(); 
     }
 }

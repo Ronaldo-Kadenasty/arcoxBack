@@ -56,5 +56,27 @@ class ProductSeeder extends Seeder
             'category_id' => 5,
             'provider_id' => 2,
         ]);
+
+
+        $name = 'Gel antibacterial';
+        Product::create([
+            'slug' => Str::slug($name),
+            'name' => $name,
+            'description' => 'Gel antibacterial',
+            'stock' => 40,
+            'udv_max_stock' => 50,
+            'barcode' => 1003,
+            'net_cost' => 20,
+            'price' => 23,
+            'last_price' => 300,
+            'total_package' => 0,
+            'pieces_per_package' => NULL,
+            'profit_percentage' => 15,
+            'image' => 'images_products/20221126-034806pm.jpg',
+            'type' => 'piece',
+            'piece_id' => NULL,
+            'category_id' => 5,
+            'provider_id' => 2,
+        ]);
     }
 }
