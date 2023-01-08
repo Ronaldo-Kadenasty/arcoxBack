@@ -71,8 +71,8 @@
         @if ($type == 'package')
             <div class="col-12 col-md-4">
                 <label for="productDataList" class="form-label">Nombre del producto</label>
-                <input wire:model.defer="piece" class="@error('piece') is-invalid @enderror form-control" list="datalistOptions" id="productDataList" placeholder="Busca el nombre de un producto...">
-                <datalist id="datalistOptions">
+                <input wire:model.defer="piece" class="@error('piece') is-invalid @enderror form-control" list="datalistOptionsAddProduct" id="productDataList" placeholder="Busca el nombre de un producto...">
+                <datalist id="datalistOptionsAddProduct">
                     @foreach ($products as $product)
                         <option value="{{ $product->name }}">
                     @endforeach

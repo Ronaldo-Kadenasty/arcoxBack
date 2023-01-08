@@ -54,17 +54,23 @@
                 </div>
                 <table class="table table-striped text-nowrap" wire:loading.remove wire:target="viewDetails">
                     <thead>
-                        <th>Producto en promoción</th>
+                        <th>Promoción</th>
                         <th>Producto regalado</th>
                     </thead>
                     <tbody>
 
                         @foreach ($promotionDetails as $detail)
                             <tr>
-                                <td>{{ $detail->product->name }}</td>
+                                <td>
+                                    @if ($detail->promotion->code == 'CxP')
+                                        Compra ${{ number_format($detail->amount,2) }}
+                                    @elseif ($detail->promotion->code == 'CPxP')
+                                        Compra {{ $detail->total_items }} {{ $detail->product->name }}
+                                    @endif
+                                </td>
                                 <td>
                                    @foreach ($detail->promotionProducts as $item)
-                                       {{ $item->product->name }}
+                                       {{ $item->product->name }} <br>
                                    @endforeach
                                 </td>
                             </tr>

@@ -73,7 +73,6 @@ class EditPromotion extends Component
         if($this->cxp) {
             $this->validate([
                 'amount' => 'required',
-                'product_id' => 'required',
             ]);
         }
 
@@ -104,13 +103,11 @@ class EditPromotion extends Component
                 $promotionDetail = PromotionDetail::create([
                     'status' => true,
                     'promotion_id' => $this->promotion_id,
-                    'product_id' => $this->dxc ? null : $product->id,
+                    'product_id' => $this->cpxp ? $product->id : null,
                     'amount' => $this->cxp ? $this->amount : null,
                     'total_items' => $this->cpxp ? $this->total_items : null,
                 ]);
 
-           
-            
                 foreach ($this->gift_product_id as $key => $value) {
                     $gift_product = Product::where('name', $this->gift_product_id[$key])->first();
                     PromotionProduct::create([
@@ -118,6 +115,7 @@ class EditPromotion extends Component
                         'product_id' => $gift_product->id,
                     ]);
                 }
+
             } else {
                 $promotion = Promotion::where('code', 'DxC')->first();
                 $promotion->discount_percentage = $this->discount_percentage;

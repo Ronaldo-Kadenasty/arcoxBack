@@ -8,8 +8,7 @@
             <div class="table-responsive">
                 <table class="table table-sm mini-font-size">
                     <thead>
-                        <th>Tipo</th>
-                        <th>Producto en promoción</th>
+                        <th>Promoción</th>
                         <th>Producto regalado</th>
                         <th></th>
                     </thead>
@@ -17,11 +16,19 @@
 
                         @foreach ($promotions as $detail)
                             <tr>
-                                <td><b>{{ $detail->promotion->code }}</b></td>
-                                <td><b>{{ $detail->product->name }}</b></td>
+                                <td>
+                                    <b>
+                                        @if ($detail->promotion->code == 'CxP')
+                                            Compra ${{ number_format($detail->amount,2) }}
+                                        @elseif ($detail->promotion->code == 'CPxP')
+                                            Compra {{ $detail->total_items }} {{ $detail->product->name }}
+                                        @endif
+  
+                                    </b>
+                                </td>
                                 <td>
                                     @foreach ($detail->promotionProducts as $item)
-                                       <b>{{ $item->product->name }}</b> <br>
+                                       <b>{{ $item->total_items }} {{ $item->product->name }}</b> <br>
                                     @endforeach
                                 </td>
                                 <td>

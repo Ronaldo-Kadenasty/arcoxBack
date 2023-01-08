@@ -552,6 +552,8 @@ class Sales extends Component
 
             $this->total = Cart::getTotal() - $this->discount_for_gift_products;
             $this->dispatchBrowserEvent('success', 'Se aplico la promoción');
+        } else {
+            return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
         }
 
         
