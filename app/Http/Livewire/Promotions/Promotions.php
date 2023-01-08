@@ -27,7 +27,7 @@ class Promotions extends Component
     }
 
     public function viewDetails($promotion_id) {
-        $this->promotionDetails = PromotionDetail::with(['product', 'giftProduct'])->where('promotion_id', $promotion_id)->get();
+        $this->promotionDetails = PromotionDetail::with(['product', 'promotionProducts'])->where('promotion_id', $promotion_id)->get();
     }
 
     public function changeStatus($promotion_id) {

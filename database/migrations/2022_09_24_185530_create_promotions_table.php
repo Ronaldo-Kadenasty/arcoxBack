@@ -17,6 +17,7 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->string('code')->unique();
             $table->text('description');
+            $table->decimal('discount_percentage',10,2)->default(0);
             $table->timestamps();
         });
     }

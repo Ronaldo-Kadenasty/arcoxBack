@@ -18,10 +18,6 @@
 @endsection
 
 <div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12 mb-5">
-        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAUSUARIOS.svg') }}" alt="">
-    </div>
-    <div class="mb-3"></div>
     @can('Ver clientes')
         <div class="col p-4">
             <a href="{{ route('users', 'Client') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
@@ -45,5 +41,11 @@
             </a>
         </div>
     @endcan
+
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('changeLabel', 'images/BARRAUSUARIOS.svg');
+        });
+    </script>
    
 </div>

@@ -16,10 +16,15 @@ return new class extends Migration
         Schema::create('sales', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string('sale_code')->nullable()->default(null);
+            $table->decimal('total_before_discounts', 10,2)->default(0);
             $table->decimal('total', 10,2)->default(0);
             $table->integer('items');
             $table->decimal('cash', 10,2);
             $table->decimal('change', 10,2);
+            $table->boolean('give_away')->default(false);
+            $table->decimal('discount_for_gift_products', 10,2)->default(0);
+            $table->decimal('discount_for_purchase_quantity', 10,2)->default(0);
+            $table->integer('gift_products')->default(0);
             $table->enum('status', ['paid', 'pending', 'cancelled'])->default('paid');
             $table->unsignedBigInteger('client_id')->nullable()->default(null);
             $table->unsignedBigInteger('seller_id')->nullable()->default(null);

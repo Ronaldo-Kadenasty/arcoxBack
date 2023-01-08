@@ -1,24 +1,4 @@
-<div class="row d-flex justify-content-center align-items-center mt-4">
-    @if ($this->role == 'Administrator')
-        <div class="col-12 mb-5">
-            <h1 class="text-center">
-                ADMINISTRADORES
-            </h1>
-        </div>
-    @elseif($this->role == 'Client')
-        <div class="col-12 mb-5">
-            <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRACLIENTES.svg') }}" alt="">
-        </div>
-    @elseif($this->role == 'Seller')
-        <div class="col-12 mb-5">
-            <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAVENDEDORES.svg') }}" alt="">
-        </div>
-    @elseif($this->role == 'General Manager')
-        <div class="col-12 mb-5">
-            <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAGERENTES.svg') }}" alt="">
-        </div>
-    @endif
-    <div class="mb-3"></div>
+<div class="row d-flex justify-content-center align-items-center">
     <form class="row g-3">
         <div class="col-auto">
             <label for="name">Buscar por nombre</label>
@@ -68,5 +48,26 @@
         </table>
         {{ $users->links() }}
     </div>
+
+    <script>
+        document.addEventListener('livewire:load', function () {
+            let role = @this.role;
+            let img = '';
+            if(role == 'Administrator') {
+                img = '';
+            }
+            if(role == 'Client') {
+                img = 'BARRACLIENTES';
+            }
+            if(role == 'Seller') {
+                img = 'BARRAVENDEDORES';
+            }
+            if(role == 'General Manager') {
+                img = 'BARRAGERENTES';
+            }
+            
+            Livewire.emit('changeLabel', 'images/'+img+'.svg');
+        });
+    </script>
 
 </div>

@@ -3,7 +3,7 @@
     <div class="card-body col-12">
         @if ($total > 0)
             <div class="table-responsive">
-                <table class="table table-striped text-nowrap">
+                <table class="table table-striped">
                     <thead>
                     <tr>
                             <th></th>
@@ -19,23 +19,25 @@
                             <tr>
                                 <td>
                                     @if (count($item->attributes) > 0)
-                                        <span>
-                                            <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50" width="50" class="rounded"/>
-                                        </span>
+                                        <small>
+                                            <span>
+                                                <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50" width="50" class="rounded"/>
+                                            </span>
+                                        </small>
                                     @endif
                                 </td>
-                                <td>{{ $item->name }}</td>
-                                <td>${{ number_format($item->price,2) }}</td>
+                                <td><small>{{ $item->name }}</small></td>
+                                <td><small>${{ number_format($item->price,2) }}</small></td>
                                 <td>
-                                    <input type="number" id="r{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('r'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">                          
+                                    <input type="number" id="r{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('r'+{{ $item->id }}).value)" class="form-control mini-font-size" value="{{ $item->quantity }}">                          
                                 </td>
                                 <td>
-                                    ${{ number_format(($item->price * $item->quantity), 2) }}
+                                   <small> ${{ number_format(($item->price * $item->quantity), 2) }}</small>
                                 </td>
                                 <td>
-                                    <button class="btn btn-danger" wire:click="removeItem({{ $item->id }})"><i class="fas fa-trash"></i></button>
-                                    <button class="btn btn-primary" wire:click="decreaseQuantity({{ $item->id }})"><i class="fas fa-minus"></i></button>
-                                    <button class="btn btn-primary" wire:click="increaseQuantity({{ $item->id }})"><i class="fas fa-plus"></i></button>
+                                    <button class="btn btn-danger mini-font-size" wire:click="removeItem({{ $item->id }})"><i class="fas fa-trash"></i></button>
+                                    <button class="btn btn-primary mini-font-size" wire:click="decreaseQuantity({{ $item->id }})"><i class="fas fa-minus"></i></button>
+                                    <button class="btn btn-primary mini-font-size" wire:click="increaseQuantity({{ $item->id }})"><i class="fas fa-plus"></i></button>
                                 </td>
                             </tr>
                         @endforeach

@@ -1,13 +1,13 @@
-<div class="row d-flex justify-content-center align-items-center mt-4">
+<div class="row d-flex justify-content-center align-items-center">
     <div class="col-12">
         <h1 class="text-center">PROMOCIONES</h1>
     </div>
     <form class="row g-3">
-        @can('Crear promociones')
+        {{-- @can('Crear promociones')
             <div class="col-auto d-flex align-items-end">
                 <a href="{{ route('add-promotion') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
             </div>
-        @endcan
+        @endcan --}}
     </form>
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
@@ -24,7 +24,9 @@
                         <td class="text-wrap">{{ $promotion->description }}</td>
 
                         <td>
+                            @if($promotion->code != 'DxC')
                             <button wire:click.prevent="viewDetails({{ $promotion->id }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#promotionDetail"><i class="fas fa-info-circle"></i></button>
+                            @endif
                         </td>
                         <td> 
                             @can('Editar promociones')
@@ -56,20 +58,18 @@
                         <th>Producto regalado</th>
                     </thead>
                     <tbody>
-                        @if($promotionDetails)
-                            @foreach ($promotionDetails as $detail)
-                                <tr>
-                                    <td>{{ $detail->product->name }}</td>
-                                    <td>
-                                        @if ($detail->promotion->name == 'Producto regalado')
-                                            {{ $detail->giftProduct->name }}
-                                        @else
-                                            {{ $detail->product->name }}
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach 
-                        @endif
+
+                        @foreach ($promotionDetails as $detail)
+                            <tr>
+                                <td>{{ $detail->product->name }}</td>
+                                <td>
+                                   @foreach ($detail->promotionProducts as $item)
+                                       {{ $item->product->name }}
+                                   @endforeach
+                                </td>
+                            </tr>
+                        @endforeach 
+
                     </tbody>
                 </table>
             </div>
@@ -79,5 +79,11 @@
         </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('changeLabel', '');
+        });
+    </script>
 
 </div>

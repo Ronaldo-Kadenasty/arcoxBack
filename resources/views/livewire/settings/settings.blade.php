@@ -1,8 +1,4 @@
-<div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12 mb-5">
-        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRACONFIGURACION.svg') }}" alt="">
-    </div>
-    <div class="mb-3"></div>
+<div class="row d-flex justify-content-center align-items-center">
     <div class="table-responsive">
         <table class="table table-striped text-nowrap">
             <thead>
@@ -36,5 +32,11 @@
             </div>
         </button>
     </div>
+    
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('changeLabel', 'images/BARRACONFIGURACION.svg');
+        });
+    </script>
 
 </div>

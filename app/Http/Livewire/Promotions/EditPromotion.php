@@ -5,28 +5,52 @@ namespace App\Http\Livewire\Promotions;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\PromotionDetail;
+use App\Models\PromotionProduct;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Throwable;
 
 class EditPromotion extends Component
 {
-    public $promotion_id, $product_id, $gift_product_id, $type_promotion;
+    public $promotion_id, $product_id, $gift_product_id, $type_promotion, $amount, $total_items, $discount_percentage;
     public $inputs = [], $i = 0;
-
+    public $dxc, $cpxp, $cxp;
     protected $messages = [
         'product_id.required' => 'El producto en promoción es requerido.',
+        'amount.required' => 'La cantidad de compra es requerida.',
+        'total_items.required' => 'La cantidad de articulos es requerida.',
+        'discount_percentage.required' => 'El máximo porcentage de descuento es requerido',
     ];
 
 
     public function mount($promotion_id) {
+        $this->dxc = false;
+        $this->cpxp = false;
+        $this->cxp = false;
         $this->promotion_id = $promotion_id;
+
+        $this->type_promotion = Promotion::where('id',$this->promotion_id)->first();
+        switch ($this->type_promotion->code) {
+            case 'DxC':
+                $this->dxc = true;
+                $this->discount_percentage = $this->type_promotion->discount_percentage;
+                break;
+            case 'CPxP':
+                $this->cpxp = true;
+                break;
+            case 'CxP':
+                $this->cxp = true;
+                break;
+            default:
+                # code...
+                break;
+        }
     }
 
     public function render()
     {
-        $this->type_promotion = Promotion::where('id',$this->promotion_id)->first()->name;
-        $promotionDetails = PromotionDetail::with(['product', 'giftProduct'])->where('promotion_id',$this->promotion_id)->get();
+       
+        $promotionDetails = PromotionDetail::with(['product'])->where('promotion_id',$this->promotion_id)->get();
         $products = Product::all();
         return view('livewire.promotions.edit-promotion', compact('promotionDetails', 'products'));
     }
@@ -46,36 +70,65 @@ class EditPromotion extends Component
 
 
     public function save() { 
+        if($this->cxp) {
+            $this->validate([
+                'amount' => 'required',
+                'product_id' => 'required',
+            ]);
+        }
+
+        if($this->cpxp) {
+            $this->validate([
+                'total_items' => 'required',
+                'product_id' => 'required',
+            ]);
+        }
+
+        if($this->dxc) {
+            $this->validate([
+                'discount_percentage' => 'required',
+            ]);
+        }
        
-        $this->validate([
-            'product_id' => 'required',
-            'gift_product_id.*' => 'required',
-        ]);
+
+        if($this->gift_product_id == null && $this->dxc == false) {
+            return $this->dispatchBrowserEvent('warning', 'Ingresa el producto a regalar');
+        } 
 
         DB::beginTransaction();
         try {
-            $product = Product::where('name', $this->product_id)->first();
-            $gift_product_id = Product::where('name', $this->gift_product_id)->first();
 
-            PromotionDetail::create([
-                'product_id' => $product->id,
-                'status' => true,
-                'promotion_id' => $this->promotion_id,
-            ]);
-
-            foreach ($this->concept as $key => $value) {
-                ExpenseDetails::create([
-                    'concept' => $this->concept[$key], 
-                    'description' => $this->description[$key],
-                    'amount' => $this->amount[$key],
-                    'bill_id' => $bill->id,
+            $msj = 'Promoción agregada correctamente';
+            if(!$this->dxc) {
+                $product = Product::where('name', $this->product_id)->first();
+                $promotionDetail = PromotionDetail::create([
+                    'status' => true,
+                    'promotion_id' => $this->promotion_id,
+                    'product_id' => $this->dxc ? null : $product->id,
+                    'amount' => $this->cxp ? $this->amount : null,
+                    'total_items' => $this->cpxp ? $this->total_items : null,
                 ]);
+
+           
+            
+                foreach ($this->gift_product_id as $key => $value) {
+                    $gift_product = Product::where('name', $this->gift_product_id[$key])->first();
+                    PromotionProduct::create([
+                        'promotion_detail_id' => $promotionDetail->id,
+                        'product_id' => $gift_product->id,
+                    ]);
+                }
+            } else {
+                $promotion = Promotion::where('code', 'DxC')->first();
+                $promotion->discount_percentage = $this->discount_percentage;
+                $promotion->update();
+                $msj = 'Porcentage de descuento actualizado';
             }
-
-
-            $this->dispatchBrowserEvent('success', 'Promoción agregada correctamente');
-            $this->reset('product_id', 'gift_product_id');
+            DB::commit();
+            $this->dispatchBrowserEvent('success', $msj);
+            $this->reset('product_id', 'gift_product_id', 'amount', 'total_items', 'i');
         } catch (Throwable $th) {
+            DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
             activity()->withProperties([
                 'key' => "Error al guardar la promoción",
@@ -87,10 +140,10 @@ class EditPromotion extends Component
         
     }
 
-    public function changeStatus($product_id) {
+    public function changeStatus($promotion_detail_id) {
         try {
 
-            $promotionDetails = PromotionDetail::where('product_id',$product_id)->first();
+            $promotionDetails = PromotionDetail::where('id',$promotion_detail_id)->first();
             $promotionDetails->status = $promotionDetails->status == true ? false : true;
             $promotionDetails->update();
             
@@ -106,10 +159,10 @@ class EditPromotion extends Component
         }
     }
 
-    public function deletePromotion($product_id) {
+    public function deletePromotion($promotion_detail_id) {
         try {
 
-            $promotionDetails = PromotionDetail::where('product_id',$product_id)->first();
+            $promotionDetails = PromotionDetail::where('id',$promotion_detail_id)->first();
             $promotionDetails->delete();
             
             $this->dispatchBrowserEvent('success', 'Promoción eliminada correctamente');

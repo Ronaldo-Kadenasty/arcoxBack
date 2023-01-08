@@ -1,8 +1,4 @@
-<div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12 mb-5">
-        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAALMACEN.svg') }}" alt="">
-    </div>
-    <div class="mb-3"></div>
+<div class="row d-flex justify-content-center align-items-center">
     <form class="row g-3">
         <div class="col-auto">
             <label for="product">Buscar por producto</label>
@@ -102,5 +98,11 @@
         </table>
         {{ $products->links() }}
     </div>
+
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('changeLabel', 'images/BARRAALMACEN.svg');
+        });
+    </script>
 
 </div>

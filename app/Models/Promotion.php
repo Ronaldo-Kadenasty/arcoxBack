@@ -14,6 +14,6 @@ class Promotion extends Model
     ];
 
     public function details() {
-        return $this->hasMany(PromotionDetail::class);
+        return $this->hasOne(PromotionDetail::class);
     }
 }

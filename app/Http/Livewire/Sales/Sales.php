@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Sales;
 
 use App\Models\Denomination;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\PromotionDetail;
 use App\Models\Sale;
 use App\Models\SaleDetail;
@@ -25,15 +26,28 @@ class Sales extends Component
     use WithPagination;
 
     public $search, $phone, $client;
-    public $total, $itemsQuantity, $efectivo, $change, $name;
+    public $discount_for_gift_products, $give_away, $gift_products, $total, $itemsQuantity, $efectivo, $change, $name, $discount_for_purchase_quantity, $max_discount_percent, $total_discount;
     
     protected $paginationTheme = 'bootstrap';
 
     public function mount() {
+        // $ip=$_SERVER['REMOTE_ADDR'];
+        // $hostname = gethostbyaddr($_SERVER['REMOTE_ADDR']);
+        // /*if you use ipaddress */
+        // // $connector = new WindowsPrintConnector("smb://$ip/ECMP2");
+        // // /*if you use hostname */
+        // // $connector = new WindowsPrintConnector("smb://$hostname/ECMP2");
+        // dd($ip, $hostname);
+        $this->max_discount_percent = Promotion::where('code', 'DxC')->first()->discount_percentage;
         $this->clearCart();
         $this->efectivo = 0;
         $this->change = 0;    
         $this->total = 0;
+        $this->discount_for_gift_products = 0;
+        $this->discount_for_purchase_quantity = 0;
+        $this->total_discount = 0;
+        $this->give_away = false;
+        $this->gift_products = 0;
         $this->itemsQuantity = 0;  
         $this->client = null;  
         $this->phone = null;  
@@ -64,13 +78,18 @@ class Sales extends Component
     {
         $cart = Cart::getContent()->sortBy('name');
         $products = Product::get();
-        $promotions = PromotionDetail::with(['product', 'giftProduct', 'promotion'])->where('status', true)->get();
+        $promotions = PromotionDetail::with(['product', 'promotionProducts', 'promotion'])->where('status', true)->get();
         return view('livewire.sales.sales', compact('cart', 'products', 'promotions'));
     }
 
     public function ACash($value) {
         $this->efectivo = $value;
         $this->change = $this->efectivo - $this->total;
+    }
+
+    public function disocuntForPurchaseQuantity($value) {
+        $this->total_discount =  ($this->total * $value) / 100;
+        $this->total = $this->total - $this->total_discount;
     }
 
     public function resetAmount() {
@@ -121,11 +140,11 @@ class Sales extends Component
 
             Cart::add($product->id, $product->name, $product->price, $cant, array(
                 'image' => $product->image,
-                'barcode' => $product->barcode
+                'barcode' => $product->barcode,
             ));
 
 
-            $this->total = Cart::getTotal();
+            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
 
             $this->dispatchBrowserEvent('success', 'Producto agregado');
         }
@@ -169,10 +188,10 @@ class Sales extends Component
 
         Cart::add($product->id, $product->name, $product->price, $cant, array(
             'image' => $product->image,
-            'barcode' => $product->barcode
+            'barcode' => $product->barcode,
         ));
     
-        $this->total = Cart::getTotal();
+        $this->total = Cart::getTotal() - $this->discount_for_gift_products;
         $this->itemsQuantity = Cart::getTotalQuantity();
 
         $this->dispatchBrowserEvent('success', $title);
@@ -206,9 +225,9 @@ class Sales extends Component
         if($cant > 0) {
             Cart::add($product->id, $product->name, $product->price, $cant, array(
                 'image' => $product->image,
-                'barcode' => $product->barcode
+                'barcode' => $product->barcode,
             ));
-            $this->total = Cart::getTotal();
+            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
             $this->itemsQuantity = Cart::getTotalQuantity();
 
             $this->dispatchBrowserEvent('success', $title);   
@@ -217,7 +236,7 @@ class Sales extends Component
 
     public function removeItem($productId) {
         Cart::remove($productId);
-        $this->total = Cart::getTotal();
+        $this->total = Cart::getTotal() - $this->discount_for_gift_products;
         $this->itemsQuantity = Cart::getTotalQuantity();
         $this->emit('success', 'Producto eliminado');
     }
@@ -236,7 +255,7 @@ class Sales extends Component
             ));
         }
 
-        $this->total = Cart::getTotal();
+        $this->total = Cart::getTotal() - $this->discount_for_gift_products;
         $this->itemsQuantity = Cart::getTotalQuantity();
         $this->dispatchBrowserEvent('success', 'Producto eliminado');
     }
@@ -246,12 +265,23 @@ class Sales extends Component
         $this->efectivo = 0;
         $this->change = 0;
         $this->total = 0;
+        $this->discount_for_gift_products = 0;
+        $this->total_discount = 0;
+        $this->discount_for_purchase_quantity = 0;
+        $this->give_away = false;
+        $this->gift_products = 0;
         $this->itemsQuantity = 0;
 
         $this->dispatchBrowserEvent('success', 'Carrito vacio');
     }
 
      public function saveSale() {
+
+        if($this->discount_for_purchase_quantity > $this->max_discount_percent) {
+            $this->dispatchBrowserEvent('warning', 'El pocentage maximo de descuento por venta es: '.$this->max_discount_percent.'%');
+            return;
+        }
+
         if($this->total <= 0) {
             $this->dispatchBrowserEvent('warning', 'Agrega productos a la venta');
             return;
@@ -270,12 +300,17 @@ class Sales extends Component
         DB::beginTransaction();
      
         try {
-            
+
             $sale = Sale::create([
+                'total_before_discounts' => Cart::getTotal(),
                 'total' => $this->total,
                 'items' => Cart::getTotalQuantity(),
                 'cash' => $this->efectivo,
                 'change' => $this->change,
+                'give_away' => $this->give_away,
+                'discount_for_gift_products' => $this->discount_for_gift_products,
+                'discount_for_purchase_quantity' => $this->total_discount,
+                'gift_products' => $this->gift_products,
                 'client_id' => $this->client == null ? null : $this->client->id,
                 'seller_id' => Auth::user()->id,
             ]);
@@ -286,6 +321,7 @@ class Sales extends Component
                     SaleDetail::create([
                         'price' => $item->price,
                         'quantity' => $item->quantity,
+
                         'product_id' => $item->id,
                         'sale_id' => $sale->id,
                     ]);
@@ -332,11 +368,15 @@ class Sales extends Component
             $this->efectivo = 0;
             $this->change = 0;
             $this->total = Cart::getTotal();
+            $this->discount_for_gift_products = 0;
+            $this->total_discount = 0;
+            $this->discount_for_purchase_quantity = 0;
+            $this->give_away = false;
+            $this->gift_products = 0;
             $this->itemsQuantity = Cart::getTotalQuantity();
             $this->client = null;
             $this->phone = null;
             $this->dispatchBrowserEvent('success', 'Venta registrada con exito');
-            // $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
@@ -369,13 +409,13 @@ class Sales extends Component
             $printer->setJustification(Printer::JUSTIFY_LEFT);
             $printer->text("Atendio: " . Auth::user()->name . "\n\n");
 
-            if($this->name != null) { // Cliente
+            if($this->name) { // Cliente
                 $printer->setJustification(Printer::JUSTIFY_LEFT);
                 $printer->text("Cliente: " . $this->name . "\n\n");
             }
 
             foreach ($saleDetails as $product) {   // Productos 
-                $total = $product->quantity * $product->price;
+                $total = ($product->quantity * $product->price) - $product->discount_for_gift_products;
 
                 $printer->setJustification(Printer::JUSTIFY_LEFT);
                 $printer->text($product->quantity . " x " . $product->price . " " . $product->product->name . "\n");
@@ -386,6 +426,19 @@ class Sales extends Component
 
             $printer->text("\n");
             $printer->setJustification(Printer::JUSTIFY_RIGHT);
+            if($sale->give_away || $sale->discount_for_purchase_quantity > 0) {
+                $printer->text('Total sin descuentos: $' . $sale->total_before_discounts . "\n");
+            }
+            
+            if($sale->give_away) {
+                $printer->text('Descuento prod. regalado: $' . $sale->discount_for_gift_products . "\n");
+                $printer->text('Articulos regalados: ' . $sale->gift_products . "\n");
+            }
+
+            if($sale->discount_for_purchase_quantity > 0) {
+                $printer->text('Descuento de compra: $' . $sale->discount_for_purchase_quantity . "\n");
+            }
+            
             $printer->text('Total a pagar: $' . $sale->total . "\n");
             $printer->text('Efectivo: $' . $this->efectivo . "\n");
             $printer->text('Cambio: $' . $this->change . "\n\n\n\n");
@@ -405,21 +458,103 @@ class Sales extends Component
 
 
     public function addPromotion($promotionDetailId) {
-        $promotion = PromotionDetail::with(['promotion', 'product', 'giftProduct'])->where('id', $promotionDetailId)->first();
 
-        if($promotion->promotion->name == 'Producto regalado') {
-            Cart::add($promotion->giftProduct->id, $promotion->giftProduct->name, 0, 1, array(
-                'image' => $promotion->giftProduct->image,
-                'barcode' => $promotion->giftProduct->barcode
-            ));
-        } 
-
-        if($promotion->promotion->name == '3 X 2') {
-
+        $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+        switch ($promotionDetail->promotion->code) {
+            case 'CPxP':
+                $this->cpxp($promotionDetail->product_id, $promotionDetail->id);
+                break;
+            case 'CxP':
+                $this->cxp($promotionDetail->product_id, $promotionDetail->id);
+                break;
+            
+            default:
+                # code...
+                break;
         }
 
+    }
 
-        dd($promotion->giftProduct->id);
+    public function cpxp($productId, $promotionDetailId) { // promocion Cantidad de productos regala productos
+        $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+        $items = Cart::get($productId);
+        if($items != null) {
+            $total = floor($items['quantity'] / $promotionDetail->total_items);
+            if($total <= 0) {
+                return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
+            }
+          
+            for($i = 1; $i <= $total; $i++) {
+                foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                    $giftItem = Cart::get($giftProduct->product_id);
+                   
+                    if($giftItem != null) {
+                        if($giftItem['quantity'] >= ($promotionDetail->promotionProducts->count() * $total)) {
+                            return $this->dispatchBrowserEvent('warning', 'La promoción ya fue aplicada');
+                        }
+
+                        if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $giftItem['quantity']) {
+                            $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                            return;
+                        }
+            
+                        if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $giftItem['quantity']) {
+                            $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                            return;
+                        }
+                    }
+    
+                    Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
+                        'image' => $giftProduct->product->image,
+                        'barcode' => $giftProduct->product->barcode,
+                    ));
+
+                    $this->give_away = true;
+                    $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
+                    $this->gift_products = $this->gift_products + 1;
+                }
+            }
+
+            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+    
+        } else {
+            return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
+        }
+
+    }
+
+    public function cxp($productId, $promotionDetailId) { // promoción Cantidad de compra regala producto
+        $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+        if(Cart::getTotal() >= $promotionDetail->amount) {
+            foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                $items = Cart::get($giftProduct->product_id);
+                if($items != null) {
+                    if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $items['quantity']) {
+                        $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                        return;
+                    }
+        
+                    if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $items['quantity']) {
+                        $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                        return;
+                    }
+                }
+
+                Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
+                    'image' => $giftProduct->product->image,
+                    'barcode' => $giftProduct->product->barcode,
+                ));
+
+                $this->give_away = true;
+                $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
+                $this->gift_products = $this->gift_products + 1;
+            }
+
+            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+            $this->dispatchBrowserEvent('success', 'Se aplico la promoción');
+        }
+
+        
     }
 
 }

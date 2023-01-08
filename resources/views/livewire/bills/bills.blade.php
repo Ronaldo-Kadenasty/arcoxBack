@@ -1,8 +1,4 @@
-<div class="row d-flex justify-content-center align-items-center mt-4">
-    <div class="col-12 mb-5">
-        <img class="col-12 col-md-8 col-lg-6" style="position: absolute; left: 0;" src="{{ asset('images/BARRAGASTOS.svg') }}" alt="">
-    </div>
-    <div class="mb-3"></div>
+<div class="row d-flex justify-content-center align-items-center">
     <form class="row g-3">
         <div class="col-auto">
             <label for="user_id">Buscar unidad de gasto</label>
@@ -31,8 +27,6 @@
                 <a href="{{ route('add-bill', 'almacen') }}" class="btn btn-primary">Crear <i class="fas fa-plus"></i></a>
             </div>
         @endcan
-</form>
-       
     </form>
     <div class="col-12">
         <h6 class="text-end">
@@ -116,4 +110,9 @@
         </div>
     </div>
 
+    <script>
+        document.addEventListener('livewire:load', function () {
+            Livewire.emit('changeLabel', 'images/BARRAGASTOS.svg');
+        });
+    </script>
 </div>

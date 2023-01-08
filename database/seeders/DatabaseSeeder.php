@@ -30,5 +30,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ProductSeeder::class);
         $this->call(UdvSeeder::class);
         $this->call(DenominationSeeder::class);
+        $this->call(PromotionSeeder::class);
     }
 }
