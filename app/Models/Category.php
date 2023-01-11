@@ -21,7 +21,7 @@ class Category extends Model
     // Relaciones uno a muchos
 
     public function products() {
-        return $this->hasMany(Products::class);
+        return $this->hasMany(Product::class);
     }
 
     public function providers() {

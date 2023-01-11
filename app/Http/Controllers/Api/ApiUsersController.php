@@ -16,7 +16,9 @@ class ApiUsersController extends BaseController
      */
     public function index()
     {
-        $sellers = UserResource::collection(User::with(['udv'])->latest('id')->get());
+        $sellers = UserResource::collection(User::with(['udv', 'roles'])->whereHas('roles', function($query) {
+            return $query->whereIn('name',['Seller']);
+        })->latest('id')->get());
         return $this->sendResponse($sellers, 'Sellers retrieved successfully.'); 
     }
 

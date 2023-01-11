@@ -28,6 +28,7 @@ class EditPromotion extends Component
         $this->cpxp = false;
         $this->cxp = false;
         $this->promotion_id = $promotion_id;
+        $this->gift_product_id = null;
 
         $this->type_promotion = Promotion::where('id',$this->promotion_id)->first();
         switch ($this->type_promotion->code) {
@@ -124,7 +125,7 @@ class EditPromotion extends Component
             }
             DB::commit();
             $this->dispatchBrowserEvent('success', $msj);
-            $this->reset('product_id', 'gift_product_id', 'amount', 'total_items', 'i');
+            $this->reset('product_id', 'gift_product_id', 'amount', 'total_items', 'i', 'inputs');
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());

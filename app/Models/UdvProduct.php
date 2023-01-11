@@ -27,7 +27,7 @@ class UdvProduct extends Model
     }
 
     public function udv() { // Obtiene los datos de su Usuario
-        return $this->belongsTo(Udv::class, 'udv_id');
+        return $this->belongsTo(Udv::class);
     }
 
     public function category() { // Obtiene los datos de su Usuario

@@ -321,7 +321,6 @@ class Sales extends Component
                     SaleDetail::create([
                         'price' => $item->price,
                         'quantity' => $item->quantity,
-
                         'product_id' => $item->id,
                         'sale_id' => $sale->id,
                     ]);

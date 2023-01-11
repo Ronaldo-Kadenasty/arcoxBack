@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ApiCategoriesController;
 use App\Http\Controllers\Api\ApiProductsController;
+use App\Http\Controllers\Api\ApiPromotionController;
 use App\Http\Controllers\Api\ApiSaleController;
 use App\Http\Controllers\Api\ApiUdvsController;
 use App\Http\Controllers\Api\ApiUsersController;
@@ -28,18 +29,34 @@ Route::controller(RegisterController::class)->group(function(){
 
 
 Route::middleware('auth:sanctum')->group( function () {
-    Route::get('products', [ApiProductsController::class, 'index']); //Todos los productos
-    Route::get('products/{id}', [ApiProductsController::class, 'show']); //Producto especifico
-    Route::get('udvs', [ApiUdvsController::class, 'index']); //Todos las udvs
-    Route::get('udvs/{id}', [ApiUdvsController::class, 'show']); //Udv especifica
-    Route::get('sellers', [ApiUsersController::class, 'index']); //Todos los vendedores
-    Route::get('sellers/{id}', [ApiUsersController::class, 'show']); //Vendedor especifico
-    Route::get('categories', [ApiCategoriesController::class, 'index']); //Todos las categorias
-    Route::get('categories/{id}', [ApiCategoriesController::class, 'show']); //Categoria especifica
-    Route::post('sale', [ApiSaleController::class, 'store']); //TVenta de productos UDV
 
-    // Route::controller(ApiCategoriesController::class)->group(function(){
-    //     Route::get('categories', 'index');
-    //     Route::get('categories/{id}', 'show');
-    // });
+    Route::controller(ApiProductsController::class)->group(function(){
+        Route::get('products', 'index'); 
+        Route::get('products/{id}', 'show'); 
+    });
+
+    Route::controller(ApiUsersController::class)->group(function(){
+        Route::get('sellers', 'index'); 
+        Route::get('sellers/{id}', 'show'); 
+    });
+
+    Route::controller(ApiCategoriesController::class)->group(function(){
+        Route::get('categories', 'index'); 
+        Route::get('categories/{id}', 'show'); 
+    });
+
+    Route::controller(ApiUdvsController::class)->group(function(){
+        Route::get('udvs', 'index'); 
+        Route::get('udvs/{id}', 'show'); 
+        Route::put('udvs/update/{id}', 'update');
+    });
+
+    Route::controller(ApiSaleController::class)->group(function(){
+        Route::post('sale', 'store'); 
+    });
+
+    Route::controller(ApiPromotionController::class)->group(function(){
+        Route::get('promotions', 'index'); 
+    });
+
 });

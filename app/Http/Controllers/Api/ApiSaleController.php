@@ -34,7 +34,7 @@ class ApiSaleController extends BaseController
             'client_id' => '',
             'seller_id' => 'required',
             'udv_id' => 'required',
-            'products' => 'required',
+            'products' => 'required', 
         ]);
 
         $products = $request->products;
@@ -48,10 +48,15 @@ class ApiSaleController extends BaseController
         try {
             $sale = Sale::create([
                 'sale_code' => $request->sale_code,
+                'total_before_discounts' => $request->total_before_discounts,
                 'total' => $request->total,
                 'items' => $request->items,
                 'cash' => $request->cash,
                 'change' => $request->change,
+                'give_away' => $request->give_away,
+                'discount_for_gift_products' => $request->discount_for_gift_products,
+                'discount_for_purchase_quantity' => $request->discount_for_purchase_quantity,
+                'gift_products' => $request->gift_products,
                 'client_id' => $request->client_id,
                 'seller_id' => $request->seller_id,
                 'udv_id' => $request->udv_id,
@@ -60,44 +65,12 @@ class ApiSaleController extends BaseController
             if($sale) {
                 foreach($products as $item) {
                     SaleDetail::create([
+                        
                         'price' => $item['price'],
                         'quantity' => $item['quantity'],
                         'product_id' => $item['id'],
                         'sale_id' => $sale->id,
-                    ]);
-
-                    $udv = Udv::where('seller_id', $sale->seller_id)->first();
-                    $udvProduct = UdvProduct::where('udv_id', $udv->id)->where('id', $item['id'])->first();
-                    // if($udvProduct->type == 'Paquete') {
-                    //     $total_package = $udvProduct->total_package - $item['quantity']; 
-                    //     $stock = $udvProduct->stock - ($item['quantity'] * $udvProduct->pieces_per_package);
-
-                    //     $udvProduct->total_package = $total_package; 
-                    //     $udvProduct->stock = $stock;   
-                        
-                    //     $udvProduct->piece->total_package = $total_package;
-                    //     $udvProduct->piece->stock = $stock;
-                    //     $udvProduct->piece->save();
-                    // } else {
-                    //     if($udvProduct->package) {
-                    //         $stock = $udvProduct->stock - $item['quantity'];
-                    //         $package = floor($stock / $udvProduct->package->pieces_per_package);
-
-                    //         $udvProduct->total_package = $package; 
-                    //         $udvProduct->stock = $stock;
-
-                    //         $udvProduct->package->total_package = $package;
-                    //         $udvProduct->package->stock = $stock;
-                    //         $udvProduct->package->save();
-                    //     } else {
-                    //         $stock = $udvProduct->stock - $item['quantity'];
-                    //         $udvProduct->stock = $stock;
-                    //     }
-                        
-                    // }
-                    $udvProduct->stock = $udvProduct->stock - $item['quantity'];
-
-                    $udvProduct->save();                   
+                    ]);                 
                 }
             }
 
@@ -127,24 +100,9 @@ class ApiSaleController extends BaseController
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, Product $product)
+    public function update(Request $request)
     {
-        // $input = $request->all();
-   
-        // $validator = Validator::make($input, [
-        //     'name' => 'required',
-        //     'detail' => 'required'
-        // ]);
-   
-        // if($validator->fails()){
-        //     return $this->sendError('Validation Error.', $validator->errors());       
-        // }
-   
-        // $product->name = $input['name'];
-        // $product->detail = $input['detail'];
-        // $product->save();
-   
-        // return $this->sendResponse(new ProductResource($product), 'Product updated successfully.');
+        //
     }
 
 }

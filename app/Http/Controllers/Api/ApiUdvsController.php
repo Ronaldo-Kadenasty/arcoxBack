@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\BaseController as BaseController;
 use App\Http\Resources\UdvResource;
 use App\Models\Udv;
+use App\Models\UdvProduct;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+use Validator;
 
 class ApiUdvsController extends BaseController
 {
@@ -80,7 +84,42 @@ class ApiUdvsController extends BaseController
      */
     public function update(Request $request, $id)
     {
-        //
+        $validator = Validator::make($request->all(), [
+            'id' => 'required',
+            'products' => 'required'
+        ]);
+
+        $udv = Udv::where('id',$id)->first();
+        $products = $request->products;
+   
+        if($validator->fails()){
+            return $this->sendError('Validation Error.', $validator->errors());       
+        }
+   
+        DB::beginTransaction();
+
+        try {
+
+            foreach($products as $item) {
+                $udvProduct = UdvProduct::where('id',$item['id'])->where('udv_id', $udv->id)->first();
+                $udvProduct->stock = $item['stock'];                
+                $udvProduct->pieces_per_package = $item['pieces_per_package'];                
+                $udvProduct->total_pieces = $item['total_pieces'];                
+                $udvProduct->update();               
+            } 
+            DB::commit();
+        } catch (Throwable $th) {
+            DB::rollBack();
+            activity()->withProperties([
+                'key' => "Error al actualizar la udv",
+                'component' => 'app\Http\Controllers\Api\ApiUdvsController.php',
+                'function' => "update",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al actualizar la udv");  
+            return $this->sendError('Validation Error.', $th->getMessage(). ' - Linea ' .$th->getLine());  
+        }
+        
+        return $this->sendResponse(new UdvResource($udv), 'Udv Products updated successfully.');
     }
 
     /**
