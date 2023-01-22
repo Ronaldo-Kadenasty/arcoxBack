@@ -31,13 +31,6 @@ class Sales extends Component
     protected $paginationTheme = 'bootstrap';
 
     public function mount() {
-        // $ip=$_SERVER['REMOTE_ADDR'];
-        // $hostname = gethostbyaddr($_SERVER['REMOTE_ADDR']);
-        // /*if you use ipaddress */
-        // // $connector = new WindowsPrintConnector("smb://$ip/ECMP2");
-        // // /*if you use hostname */
-        // // $connector = new WindowsPrintConnector("smb://$hostname/ECMP2");
-        // dd($ip, $hostname);
         $this->max_discount_percent = Promotion::where('code', 'DxC')->first()->discount_percentage;
         $this->clearCart();
         $this->efectivo = 0;
@@ -54,23 +47,33 @@ class Sales extends Component
         $this->name = null;
     }
 
-    public function getClient() {
-        $this->client = User::with(['roles'])->whereHas('roles',function($query) {
-            $query->where('name','Client');
-        })->where( function($query) {
-            if($this->phone) {
-                $query->where('phone', $this->phone);
+    public function getClient() { // Buscar cliente en el sistema
+        try {
+            $this->client = User::with(['roles'])->whereHas('roles',function($query) {
+                $query->where('name','Client');
+            })->where( function($query) {
+                if($this->phone) {
+                    $query->where('phone', $this->phone);
+                }
+            })->first();
+
+        
+
+            if($this->client == null) {
+                $this->reset('name', 'phone');
+                $this->dispatchBrowserEvent('warning', 'Cliente no encontrado');
+            } else {
+                $this->name = $this->client->name;
+                $this->phone = $this->client->phone;
             }
-        })->first();
-
-       
-
-        if($this->client == null) {
-            $this->reset('name', 'phone');
-            $this->dispatchBrowserEvent('warning', 'Cliente no encontrado');
-        } else {
-            $this->name = $this->client->name;
-            $this->phone = $this->client->phone;
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al obtener al cliente');
+            activity()->withProperties([
+                'key' => "Error al obtener al cliente",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "getClient",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al obtener al cliente");  
         }
     }
 
@@ -82,14 +85,24 @@ class Sales extends Component
         return view('livewire.sales.sales', compact('cart', 'products', 'promotions'));
     }
 
-    public function ACash($value) {
-        $this->efectivo = $value;
-        $this->change = $this->efectivo - $this->total;
+    public function ACash($value) { // Obtener el cambio
+        try {
+            $this->efectivo = $value;
+            $this->change = $this->efectivo - ($this->total - $this->total_discount);
+        } catch(Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al calcular el cambio vuelva a intentarlo');
+        }
+        
     }
 
-    public function disocuntForPurchaseQuantity($value) {
-        $this->total_discount =  ($this->total * $value) / 100;
-        $this->total = $this->total - $this->total_discount;
+    public function disocuntForPurchaseQuantity($value) { // Descuento por cantidad de compra
+        try {
+            $this->total_discount =  ($this->total * $value) / 100;
+            $this->efectivo = 0;
+        } catch(Throwable $th) {
+            $this->efectivo = 0;
+            $this->total_discount = 0;
+        }
     }
 
     public function resetAmount() {
@@ -104,7 +117,7 @@ class Sales extends Component
         'saveSale',
     ];
 
-    public function ScanCode($code, $type, $cant = 1) {
+    public function ScanCode($code, $type, $cant = 1) { // Escanear producto
         $this->dispatchBrowserEvent('resetBarcodeInput');
          
         $product = null;
@@ -152,7 +165,7 @@ class Sales extends Component
        
     }
 
-    public function InCart($productId) {
+    public function InCart($productId) { // Verificar si un producto ya existe en el carrito
         $exist = Cart::get($productId);
 
         if($exist) {
@@ -162,105 +175,136 @@ class Sales extends Component
         }
     }
 
-    public function increaseQuantity($productId, $cant = 1) {
-        $title = '';
-        $product = Product::find($productId);
-        $exist = Cart::get($productId);
+    public function increaseQuantity($productId, $cant = 1) { // Incrementar cantidad de x articulo
+        try {
+            $title = '';
+            $product = Product::find($productId);
+            $exist = Cart::get($productId);
 
-        if($exist) {
-            $title = 'Cantidad actualizada';
-        } else {
-            $title = 'Producto agregado';
-        }
-
-        if($exist) {
-
-            if($product->type == 'Paquete' && $product->total_package < ($cant + $exist->quantity)) {
-                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                return;
-            }
-            
-            if($product->type == 'Pieza' && $product->stock < ($cant + $exist->quantity)) {
-                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                return;
-            }
-        }
-
-        Cart::add($product->id, $product->name, $product->price, $cant, array(
-            'image' => $product->image,
-            'barcode' => $product->barcode,
-        ));
-    
-        $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-        $this->itemsQuantity = Cart::getTotalQuantity();
-
-        $this->dispatchBrowserEvent('success', $title);
-    }
-
-    public function updateQuantity($productId, $cant = 1) {
-        $title = '';
-        $product = Product::find($productId);
-        $exist = Cart::get($productId);
-
-        if($exist) {
-            $title = 'Cantidad actualizada';
-        } else {
-            $title = 'Producto agregado';
-        }
-
-        if($exist) {
-            if($product->type == 'Paquete' && $product->total_package < $cant) {
-                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
-                return;
+            if($exist) {
+                $title = 'Cantidad actualizada';
+            } else {
+                $title = 'Producto agregado';
             }
 
-            if($product->type == 'Pieza' && $product->stock < $cant) {
-                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                return;
+            if($exist) {
+
+                if($product->type == 'Paquete' && $product->total_package < ($cant + $exist->quantity)) {
+                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                    return;
+                }
+                
+                if($product->type == 'Pieza' && $product->stock < ($cant + $exist->quantity)) {
+                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                    return;
+                }
             }
-        }
 
-        $this->removeItem($productId);
-
-        if($cant > 0) {
             Cart::add($product->id, $product->name, $product->price, $cant, array(
                 'image' => $product->image,
                 'barcode' => $product->barcode,
             ));
+        
             $this->total = Cart::getTotal() - $this->discount_for_gift_products;
             $this->itemsQuantity = Cart::getTotalQuantity();
 
-            $this->dispatchBrowserEvent('success', $title);   
+            $this->dispatchBrowserEvent('success', $title);
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al modificar la cantidad del producto');
+            activity()->withProperties([
+                'key' => "Error al modificar la cant del producto",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "increaseQuantity",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al modificar la cant del producto");  
         }
     }
 
-    public function removeItem($productId) {
+    public function updateQuantity($productId, $cant = 1) { // Actualizar cantidad de x articulo
+
+        try {
+            $title = '';
+            $product = Product::find($productId);
+            $exist = Cart::get($productId);
+
+            if($exist) {
+                $title = 'Cantidad actualizada';
+            } else {
+                $title = 'Producto agregado';
+            }
+
+            if($exist) {
+                if($product->type == 'Paquete' && $product->total_package < $cant) {
+                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                    return;
+                }
+
+                if($product->type == 'Pieza' && $product->stock < $cant) {
+                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                    return;
+                }
+            }
+
+            $this->removeItem($productId);
+
+            if($cant > 0) {
+                Cart::add($product->id, $product->name, $product->price, $cant, array(
+                    'image' => $product->image,
+                    'barcode' => $product->barcode,
+                ));
+                $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+                $this->itemsQuantity = Cart::getTotalQuantity();
+
+                $this->dispatchBrowserEvent('success', $title);   
+            }
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al modificar la cantidad del producto');
+            activity()->withProperties([
+                'key' => "Error al modificar la cant del producto",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "updateQuantity",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al modificar la cant del producto");  
+        }
+    }
+
+    public function removeItem($productId) { // Remover x articulo
         Cart::remove($productId);
         $this->total = Cart::getTotal() - $this->discount_for_gift_products;
         $this->itemsQuantity = Cart::getTotalQuantity();
         $this->emit('success', 'Producto eliminado');
     }
   
-    public function decreaseQuantity($productId) {
-        $item = Cart::get($productId);
-        $product = Product::find($productId);
-        Cart::remove($productId);
+    public function decreaseQuantity($productId) { // Quitar x cantidad de x articulo
+        try {
+            $item = Cart::get($productId);
+            $product = Product::find($productId);
+            Cart::remove($productId);
 
-        $newQuantity = ($item->quantity) - 1;
+            $newQuantity = ($item->quantity) - 1;
 
-        if($newQuantity > 0) {
-            Cart::add($item->id, $item->name, $item->price, $newQuantity, array(
-                'image' => $product->image,
-                'barcode' => $product->barcode
-            ));
+            if($newQuantity > 0) {
+                Cart::add($item->id, $item->name, $item->price, $newQuantity, array(
+                    'image' => $product->image,
+                    'barcode' => $product->barcode
+                ));
+            }
+
+            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+            $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->dispatchBrowserEvent('success', 'Producto eliminado');
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al modificar la cantidad del producto');
+            activity()->withProperties([
+                'key' => "Error al modificar la cant del producto",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "decreaseQuantity",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al modificar la cant del producto");  
         }
-
-        $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-        $this->itemsQuantity = Cart::getTotalQuantity();
-        $this->dispatchBrowserEvent('success', 'Producto eliminado');
     }
 
-    public function clearCart() {
+    public function clearCart() { // Limpiar carrito
         Cart::clear();
         $this->efectivo = 0;
         $this->change = 0;
@@ -275,7 +319,7 @@ class Sales extends Component
         $this->dispatchBrowserEvent('success', 'Carrito vacio');
     }
 
-     public function saveSale() {
+     public function saveSale() { // Registrar compra
 
         if($this->discount_for_purchase_quantity > $this->max_discount_percent) {
             $this->dispatchBrowserEvent('warning', 'El pocentage maximo de descuento por venta es: '.$this->max_discount_percent.'%');
@@ -303,7 +347,7 @@ class Sales extends Component
 
             $sale = Sale::create([
                 'total_before_discounts' => Cart::getTotal(),
-                'total' => $this->total,
+                'total' => $this->total - $this->total_discount,
                 'items' => Cart::getTotalQuantity(),
                 'cash' => $this->efectivo,
                 'change' => $this->change,
@@ -364,6 +408,7 @@ class Sales extends Component
             DB::commit();
             Cart::clear();
             $this->print($sale->id);
+            // $this->dispatchBrowserEvent('imprimirTicket');
             $this->efectivo = 0;
             $this->change = 0;
             $this->total = Cart::getTotal();
@@ -378,7 +423,7 @@ class Sales extends Component
             $this->dispatchBrowserEvent('success', 'Venta registrada con exito');
         } catch (Throwable $th) {
             DB::rollBack();
-            $this->dispatchBrowserEvent('error', $th->getMessage());
+            $this->dispatchBrowserEvent('error', 'Error al registrar la venta');
             activity()->withProperties([
                 'key' => "Error al guardar la venta",
                 'component' => 'app\Http\Livewire\Sales\Sales.php',
@@ -389,7 +434,7 @@ class Sales extends Component
     }
 
 
-    public function print($sale_id) {
+    public function print($sale_id) { // Imprimir ticket
         try {
             $sale = Sale::where('id',$sale_id)->first();
             $saleDetails  = SaleDetail::with('product')->where('sale_id', $sale->id)->get();
@@ -445,7 +490,7 @@ class Sales extends Component
             $printer->cut();
             $printer->close();
         } catch (Throwable $th) {
-            $this->dispatchBrowserEvent('error', $th->getMessage());
+            $this->dispatchBrowserEvent('error', 'Error al imprimir el ticket');
             activity()->withProperties([
                 'key' => "Error al imprimir el ticket",
                 'component' => 'app\Http\Livewire\Sales\Sales.php',
@@ -456,53 +501,109 @@ class Sales extends Component
     }
 
 
-    public function addPromotion($promotionDetailId) {
-
-        $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
-        switch ($promotionDetail->promotion->code) {
-            case 'CPxP':
-                $this->cpxp($promotionDetail->product_id, $promotionDetail->id);
-                break;
-            case 'CxP':
-                $this->cxp($promotionDetail->product_id, $promotionDetail->id);
-                break;
-            
-            default:
-                # code...
-                break;
+    public function addPromotion($promotionDetailId) { // Aplicar tipo de promoción 
+        try {
+            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+            switch ($promotionDetail->promotion->code) {
+                case 'CPxP':
+                    $this->cpxp($promotionDetail->product_id, $promotionDetail->id);
+                    break;
+                case 'CxP':
+                    $this->cxp($promotionDetail->product_id, $promotionDetail->id);
+                    break;
+                
+                default:
+                    # code...
+                    break;
+            }
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al validar el tipo de promoción');
+            activity()->withProperties([
+                'key' => "Error al validar el tipo de promoción",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "addPromotion",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al validar el tipo de promoción");  
         }
 
     }
 
-    public function cpxp($productId, $promotionDetailId) { // promocion Cantidad de productos regala productos
-        $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
-        $items = Cart::get($productId);
-        if($items != null) {
-            $total = floor($items['quantity'] / $promotionDetail->total_items);
-            if($total <= 0) {
+    public function cpxp($productId, $promotionDetailId) { // Promocion Cantidad de productos regala productos
+        try {
+            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+            $items = Cart::get($productId);
+            if($items != null) {
+                $total = floor($items['quantity'] / $promotionDetail->total_items);
+                if($total <= 0) {
+                    return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
+                }
+            
+                for($i = 1; $i <= $total; $i++) {
+                    foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                        $giftItem = Cart::get($giftProduct->product_id);
+                    
+                        if($giftItem != null) {
+                            if($giftItem['quantity'] >= ($promotionDetail->promotionProducts->count() * $total)) {
+                                return $this->dispatchBrowserEvent('warning', 'La promoción ya fue aplicada');
+                            }
+
+                            if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $giftItem['quantity']) {
+                                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
+                                return;
+                            }
+                
+                            if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $giftItem['quantity']) {
+                                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                                return;
+                            }
+                        }
+        
+                        Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
+                            'image' => $giftProduct->product->image,
+                            'barcode' => $giftProduct->product->barcode,
+                        ));
+
+                        $this->give_away = true;
+                        $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
+                        $this->gift_products = $this->gift_products + 1;
+                    }
+                }
+
+                $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+        
+            } else {
                 return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
             }
-          
-            for($i = 1; $i <= $total; $i++) {
-                foreach ($promotionDetail->promotionProducts as $giftProduct) {
-                    $giftItem = Cart::get($giftProduct->product_id);
-                   
-                    if($giftItem != null) {
-                        if($giftItem['quantity'] >= ($promotionDetail->promotionProducts->count() * $total)) {
-                            return $this->dispatchBrowserEvent('warning', 'La promoción ya fue aplicada');
-                        }
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al aplicar la promoción');
+            activity()->withProperties([
+                'key' => "Error al aplicar la promoción",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "cpxp",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al aplicar la promoción");  
+        }
 
-                        if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $giftItem['quantity']) {
+    }
+
+    public function cxp($productId, $promotionDetailId) { // Promoción Cantidad de compra regala producto
+        try {
+            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+            if(Cart::getTotal() >= $promotionDetail->amount) {
+                foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                    $items = Cart::get($giftProduct->product_id);
+                    if($items != null) {
+                        if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $items['quantity']) {
                             $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
                             return;
                         }
             
-                        if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $giftItem['quantity']) {
+                        if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $items['quantity']) {
                             $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                             return;
                         }
                     }
-    
+
                     Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
                         'image' => $giftProduct->product->image,
                         'barcode' => $giftProduct->product->barcode,
@@ -512,47 +613,20 @@ class Sales extends Component
                     $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
                     $this->gift_products = $this->gift_products + 1;
                 }
+
+                $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+                $this->dispatchBrowserEvent('success', 'Se aplico la promoción');
+            } else {
+                return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
             }
-
-            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-    
-        } else {
-            return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
-        }
-
-    }
-
-    public function cxp($productId, $promotionDetailId) { // promoción Cantidad de compra regala producto
-        $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
-        if(Cart::getTotal() >= $promotionDetail->amount) {
-            foreach ($promotionDetail->promotionProducts as $giftProduct) {
-                $items = Cart::get($giftProduct->product_id);
-                if($items != null) {
-                    if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $items['quantity']) {
-                        $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
-                        return;
-                    }
-        
-                    if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $items['quantity']) {
-                        $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                        return;
-                    }
-                }
-
-                Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
-                    'image' => $giftProduct->product->image,
-                    'barcode' => $giftProduct->product->barcode,
-                ));
-
-                $this->give_away = true;
-                $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
-                $this->gift_products = $this->gift_products + 1;
-            }
-
-            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-            $this->dispatchBrowserEvent('success', 'Se aplico la promoción');
-        } else {
-            return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
+        } catch (Throwable $th) {
+            $this->dispatchBrowserEvent('error', 'Error al aplicar la promoción');
+            activity()->withProperties([
+                'key' => "Error al aplicar la promoción",
+                'component' => 'app\Http\Livewire\Sales\Sales.php',
+                'function' => "cxp",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al aplicar la promoción");  
         }
 
         

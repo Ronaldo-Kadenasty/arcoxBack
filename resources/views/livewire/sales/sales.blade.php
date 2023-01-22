@@ -20,7 +20,6 @@
     <div class="col-12 col-md-5">
         @include('livewire.sales.partials.client')
         @include('livewire.sales.partials.total')
-        @include('livewire.sales.partials.denominations')
     </div>
 
     <script>
@@ -137,6 +136,18 @@
                 }).then((result) => {
                 if (result.isConfirmed) {
                    @this.addPromotion(detailId);
+                }
+            })
+        }
+
+        function saveSale() {
+            Swal.fire({
+                    title: '¿Desea aplicar la compra?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Confirmar',
+                }).then((result) => {
+                if (result.isConfirmed) {
+                   @this.saveSale();
                 }
             })
         }

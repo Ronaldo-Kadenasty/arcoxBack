@@ -66,8 +66,12 @@
             <thead>
                 <th>Folio</th>
                 <th>Cliente</th>
+                <th>Total antes de descuentos</th>
+                <th>Descuento producto regalado</th>
+                <th>Descuento por compra</th>
                 <th>Total</th>
-                <th>Articulos</th>
+                <th>Articulos totales</th>
+                <th>Articulos regalados</th>
                 <th>Fecha</th>
                 <th>Detalles</th>
             </thead>
@@ -87,8 +91,12 @@
                                     Anonimo
                                 @endif
                             </td>
+                            <td>${{ number_format($sale->total_before_discounts, 2) }}</td>
+                            <td>${{ number_format($sale->discount_for_gift_products, 2) }}</td>
+                            <td>${{ number_format($sale->discount_for_purchase_quantity, 2) }}</td>
                             <td>${{ number_format($sale->total, 2) }}</td>
                             <td>{{ $sale->items }}</td>
+                            <td>{{ $sale->gift_products }}</td>
                             <td>{{ $sale->created_at }}</td>
                             <td>
                                 <button wire:click.prevent="viewDetails({{ $sale }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#saleDetail"><i class="fas fa-info-circle"></i></button>
