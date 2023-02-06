@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Udv;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use phpDocumentor\Reflection\Types\This;
 use Throwable;
 
 class Losses extends Component
@@ -38,10 +39,19 @@ class Losses extends Component
         DB::beginTransaction();
         try {
 
-            if($this->product->stock < $this->loss) {
-                $this->dispatchBrowserEvent('warning', 'No hay stock suficiente para cambiar las mermas');
-                return;
+            if($this->udv_id) {
+                if($this->product->type == 'Paquete' && $this->product->total_package < $this->loss) {
+                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente para cambiar mermas');
+                    return;
+                }
+    
+                if($this->product->type == 'Pieza' && $this->product->stock < $this->loss) {
+                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente para cambiar mermas');
+                    return;
+                }
             }
+
+            
 
             $loss = new Loss;
             $loss->loss = $this->loss;
@@ -49,8 +59,36 @@ class Losses extends Component
             $loss->product_id = $this->product->id;
             $loss->udv_id = $this->udv_id;
             if($loss->save()) {
-                $this->product->stock = $this->product->stock - $loss->loss;
-                $this->product->update();
+
+                if($this->product->type == 'Paquete') {
+                    $total_package = $this->product->total_package - $this->loss; 
+                    $stock = $this->product->stock - ($this->loss * $this->product->pieces_per_package);
+
+                    $this->product->total_package = $total_package; 
+                    $this->product->stock = $stock;   
+                    
+                    $this->product->piece->total_package = $total_package;
+                    $this->product->piece->stock = $stock;
+                    $this->product->piece->save();
+                } else {
+                    if($this->product->package) {
+                        $stock = $this->product->stock - $this->loss;
+                        $package = floor($stock / $this->product->package->pieces_per_package);
+
+                        $this->product->total_package = $package; 
+                        $this->product->stock = $stock;
+
+                        $this->product->package->total_package = $package;
+                        $this->product->package->stock = $stock;
+                        $this->product->package->save();
+                    } else {
+                        $stock = $this->product->stock - $this->loss;
+                        $this->product->stock = $stock;
+                    }
+                    
+                }
+            
+                $this->product->save();
             }
 
             DB::commit();

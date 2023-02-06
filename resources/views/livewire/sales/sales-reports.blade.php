@@ -78,7 +78,7 @@
             <tbody>
                 @if (count($sales) <= 0)
                     <tr>
-                        <td colspan="5">No se encontraron ventas en el rango de fechas seleccionado</td>
+                        <td colspan="10">No se encontraron ventas en el rango de fechas seleccionado</td>
                     </tr>
                 @else
                     @foreach ($sales as $sale)
