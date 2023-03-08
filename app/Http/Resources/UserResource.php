@@ -23,9 +23,7 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'bussiness' => $this->bussiness,
             'email' => $this->email,
-            // 'udv' =>  new UdvResource(Udv::where('seller_id', $this->id)->first()),
-            
-         
+            'udv' =>  new UdvResource(Udv::where('seller_id', $this->id)->first()),
         ];
     }
 }

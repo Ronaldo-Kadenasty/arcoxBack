@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Category;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ProductResource extends JsonResource
@@ -30,16 +31,8 @@ class ProductResource extends JsonResource
             'total_pieces' => $this->total_pieces,
             'image' => $this->image,
             'udv_id' => $this->udv_id,
-            $this->mergeWhen($this->category()->exists(), function() {
-                return [
-                    'category' => $this->category->name, 
-                ];
-            }),
-            // $this->mergeWhen($this->udv()->exists(), function() {
-            //     return [
-            //         'udv' => $this->udv->name, 
-            //     ];
-            // }),
+            'category_id' => $this->category_id,
+            'category' =>  new CategoryResource(Category::where('id', $this->category_id)->first()),
         ];
     }
 }
