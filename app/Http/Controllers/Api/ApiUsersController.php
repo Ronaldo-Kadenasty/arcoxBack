@@ -57,7 +57,7 @@ class ApiUsersController extends BaseController
             return $this->sendError('Seller not found.');
         }
    
-        $u = (new UserResource($user->loadMissing(['udv'])))->response();
+        $u =  new UserResource(User::where('id', $user->id)->first());
         
         return $this->sendResponse($u, 'Seller retrieved successfully.');
     }

@@ -59,7 +59,7 @@ class ApiUdvsController extends BaseController
             return $this->sendError('Udv not found.');
         }
 
-        $u = (new UdvResource($udv->loadMissing(['products', 'seller'])))->response();
+        $u = new UdvResource($udv);
     
         return $this->sendResponse($u, 'Udv retrieved successfully.');
     }
@@ -102,8 +102,7 @@ class ApiUdvsController extends BaseController
 
             foreach($products as $item) {
                 $udvProduct = UdvProduct::where('id',$item['id'])->where('udv_id', $udv->id)->first();
-                $udvProduct->stock = $item['stock'];                
-                $udvProduct->pieces_per_package = $item['pieces_per_package'];                
+                $udvProduct->stock = $item['stock'];                             
                 $udvProduct->total_pieces = $item['total_pieces'];                
                 $udvProduct->update();               
             } 

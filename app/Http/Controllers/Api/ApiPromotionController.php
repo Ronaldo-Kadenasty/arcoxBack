@@ -37,7 +37,7 @@ class ApiPromotionController extends BaseController
             return $this->sendError('Promotion not found.');
         }
         
-        $p = (new TypePromotionResource($promotion->loadMissing()))->response();
+        $p = new TypePromotionResource($promotion);
    
         return $this->sendResponse($p, 'Promotion retrieved successfully.');
 
@@ -78,7 +78,7 @@ class ApiPromotionController extends BaseController
             return $this->sendError('Promotion not found.');
         }
         
-        $p = (new PromotionResource($promotion->loadMissing(['product', 'promotionProducts', 'promotion'])))->response();
+        $p = new PromotionResource($promotion);
    
         return $this->sendResponse($p, 'Promotion retrieved successfully.');
     }

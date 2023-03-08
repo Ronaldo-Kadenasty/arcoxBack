@@ -46,7 +46,7 @@ class ApiProductsController extends BaseController
             return $this->sendError('Product not found.');
         }
         
-        $p = (new ProductResource($product->loadMissing(['udv', 'category'])))->response();
+        $p = new ProductResource($product);
    
         return $this->sendResponse($p, 'Product retrieved successfully.');
     }

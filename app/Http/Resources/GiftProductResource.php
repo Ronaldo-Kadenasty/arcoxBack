@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\UdvProduct;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class GiftProductResource extends JsonResource
@@ -15,7 +16,7 @@ class GiftProductResource extends JsonResource
     public function toArray($request)
     {
         return [
-            "product_id" => $this->product_id,
+            "product" =>  new ProductResource(UdvProduct::where('old_product_id', $this->product_id)->first()),
         ];
     }
 }

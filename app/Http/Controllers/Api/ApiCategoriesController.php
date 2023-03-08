@@ -55,7 +55,7 @@ class ApiCategoriesController extends BaseController
             return $this->sendError('Category not found.');
         }
         
-        $c = (new CategoryResource($category->loadMissing(['products'])))->response();
+        $c = new CategoryResource($category);
    
         return $this->sendResponse($c, 'Category retrieved successfully.');
     }

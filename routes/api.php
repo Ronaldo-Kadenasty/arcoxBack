@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group( function () {
 
     Route::controller(ApiPromotionController::class)->group(function(){
         Route::get('promotions', 'index'); 
+        Route::get('promotions/{id}', 'show'); 
     });
 
 });
