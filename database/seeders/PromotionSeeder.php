@@ -27,5 +27,9 @@ class PromotionSeeder extends Seeder
             'code' => 'CxP',
             'description' => 'Cantidad de compra regala producto',
         ]);
+        Promotion::create([
+            'code' => 'PxQR',
+            'description' => 'Producto regalado por QR, en ventas de UDV',
+        ]);
     }
 }

@@ -120,6 +120,8 @@
                                     Compra ${{ number_format($promotionDetail->amount,2) }}
                                 @elseif ($promotionDetail->promotion->code == 'CPxP')
                                     Compra {{ $promotionDetail->total_items }} {{ $promotionDetail->product->name }}
+                                @elseif ($promotionDetail->promotion->code == 'PxQR')
+                                    Producto regalado por Qr, tickets de UDV
                                 @endif
                             </td>
                             <td>

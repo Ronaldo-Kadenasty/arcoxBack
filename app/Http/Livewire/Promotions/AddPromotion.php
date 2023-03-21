@@ -22,7 +22,8 @@ class AddPromotion extends Component
         $promotion_types = array(
             'CxP' => 'Cantidad de compra regala productos', 
             'CPxP' => 'Cantidad de productos regala productos', 
-            'DxC' => 'Maximo descuento por compra'
+            'DxC' => 'Maximo descuento por compra',
+            'PxQR' => 'Producto regalado por QR, en ventas de UDV'
         );
         $products = Product::all();
         return view('livewire.promotions.add-promotion', compact('products', 'promotion_types'));

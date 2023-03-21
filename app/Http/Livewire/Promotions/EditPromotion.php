@@ -14,7 +14,7 @@ class EditPromotion extends Component
 {
     public $promotion_id, $product_id, $gift_product_id, $type_promotion, $amount, $total_items, $discount_percentage;
     public $inputs = [], $i = 0;
-    public $dxc, $cpxp, $cxp;
+    public $dxc, $cpxp, $cxp, $pxqr;
     protected $messages = [
         'product_id.required' => 'El producto en promoción es requerido.',
         'amount.required' => 'La cantidad de compra es requerida.',
@@ -27,6 +27,7 @@ class EditPromotion extends Component
         $this->dxc = false;
         $this->cpxp = false;
         $this->cxp = false;
+        $this->pxqr = false;
         $this->promotion_id = $promotion_id;
         $this->gift_product_id = null;
 
@@ -41,6 +42,9 @@ class EditPromotion extends Component
                 break;
             case 'CxP':
                 $this->cxp = true;
+                break;
+            case 'PxQR':
+                $this->pxqr = true;
                 break;
             default:
                 # code...
@@ -59,6 +63,9 @@ class EditPromotion extends Component
     public function add($i)
     {
         $i = $i + 1;
+        if($this->pxqr && $i >= 2) {
+            return $this->dispatchBrowserEvent('warning', 'Solo se puede regalar un producto en esta promoción');
+        }
         $this->i = $i;
         array_push($this->inputs ,$i);
     }
