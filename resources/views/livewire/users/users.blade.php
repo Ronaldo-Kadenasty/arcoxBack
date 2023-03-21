@@ -32,11 +32,11 @@
                         <td class="text-wrap">{{ $user->address }}</td>
                         <td>{{ $user->phone }}</td>
                         <td>{{ $user->business }}</td>
-                        <td> 
-                            @if($this->role == 'Client')
-                            <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Ver</a>
-                            @endif
-                        </td>
+                        @if($this->role == 'Client')
+                            <td> 
+                                <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Ver</a>
+                            </td>
+                        @endif
                         <td> 
                             @canany(['Editar clientes', 'Editar gerentes', 'Editar vendedores'])
                             <a href="{{ route('edit-user', [$this->role, $user->id]) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>

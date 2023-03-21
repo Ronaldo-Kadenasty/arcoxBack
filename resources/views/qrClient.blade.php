@@ -8,19 +8,23 @@
         <title>Qr</title>
 
         <style>
-            body {
-                display: flex;
-                justify-content: center;
-                align-items: center;
+            body div {
+                width: 100%!important;
+                display: flex!important;
+                justify-content: center!important;
+                align-items: center!important;
+                margin: auto!important;
             }
 
             img {
-                margin-top: 30px!important;
-                width: 100%;
+                width: 25%;
+                margin: auto!important;
             }
         </style>
     </head>
     <body>
-        <img src="data:image/png;base64, {!! $qr !!}">
+        <div>
+            <img src="data:image/png;base64, {!! $qr !!}">
+        </div>
     </body> 
 </html>
