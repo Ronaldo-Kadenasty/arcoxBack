@@ -62,6 +62,18 @@
                 </span>
             @enderror
         </div>
+
+        @if ($this->role != 'Client')
+            <div class="col-12 col-md-4">
+                <label for="password">Contraseña</label>
+                <input wire:model="password" type="password" class="@error('password') is-invalid @enderror form-control" placeholder="Contraseña">
+                @error('password')
+                    <span class="invalid-feedback" role="alert">
+                        <strong style="color:red!important">{{ $message }}</strong>
+                    </span>
+                @enderror
+            </div>
+        @endif
        
         <div class="col-12 d-flex justify-content-center mt-4">
             <button type="submit" wire:target="update" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">

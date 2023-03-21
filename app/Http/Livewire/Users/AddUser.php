@@ -9,7 +9,7 @@ use Throwable;
 
 class AddUser extends Component
 {
-    public $role, $name, $address, $phone, $business, $email;
+    public $role, $name, $address, $phone, $business, $email, $password;
 
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
@@ -19,6 +19,7 @@ class AddUser extends Component
         'business.required' => 'El nombre de la tienda es requerido.',
         'email.required' => 'El correo electronico es requerido.',
         'email.unique' => 'El correo electronico ya existe.',
+        'password.regex' => 'Contraseña. Mín. 8 caracteres, al menos 1 letra minúscula, al menos 1 mayúscula, al menos 1 carácter especial.',
     ];
 
     public function mount($role) {
@@ -39,6 +40,19 @@ class AddUser extends Component
             'email' => 'required|email|unique:users',
         ]);
 
+        if($this->role != 'Client') {
+            $this->validate([
+                'password' => [
+                    'required',
+                    'min:8',
+                    'regex:/[a-z]/',
+                    'regex:/[A-Z]/',
+                    'regex:/[0-9]/',
+                    'regex:/[$@$¡!¿?%*+-.;,_=#&|°<>()^"]/',
+                ],
+            ]);
+        }
+
         try {
             $user = new User;
             $user->slug = Str::slug($this->name);
@@ -47,6 +61,7 @@ class AddUser extends Component
             $user->phone = $this->phone;
             $user->business = $this->business;
             $user->email = $this->email;
+            $user->password = $this->role == 'Client' ? null : bcrypt($this->password);
             $user->save();
 
             $user->assignRole($this->role);
