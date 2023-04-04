@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->group( function () {
 
     Route::controller(ApiUsersController::class)->group(function(){
         Route::get('sellers', 'index'); 
+        Route::get('clients', 'getClients'); 
         Route::get('sellers/{id}', 'show'); 
     });
 

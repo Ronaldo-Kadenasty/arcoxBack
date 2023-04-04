@@ -17,9 +17,16 @@ class ApiUsersController extends BaseController
     public function index()
     {
         $sellers = UserResource::collection(User::with(['udv', 'roles'])->whereHas('roles', function($query) {
-            return $query->whereIn('name',['Seller']);
+            return $query->where('name','Seller');
         })->latest('id')->get());
         return $this->sendResponse($sellers, 'Sellers retrieved successfully.'); 
+    }
+
+    public function getClients() {
+        $clients = UserResource::collection(User::with(['roles'])->whereHas('roles', function($query) {
+            return $query->whereIn('name',['Client']);
+        })->latest('id')->get());
+        return $this->sendResponse($clients, 'Clients retrieved successfully.'); 
     }
 
     /**
@@ -54,12 +61,12 @@ class ApiUsersController extends BaseController
         $user = User::where('id',$id)->first();
 
         if (is_null($user)) {
-            return $this->sendError('Seller not found.');
+            return $this->sendError('User not found.');
         }
    
         $u =  new UserResource(User::where('id', $user->id)->first());
         
-        return $this->sendResponse($u, 'Seller retrieved successfully.');
+        return $this->sendResponse($u, 'User retrieved successfully.');
     }
 
     /**
