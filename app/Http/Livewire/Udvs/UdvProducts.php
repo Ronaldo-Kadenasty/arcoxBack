@@ -21,6 +21,7 @@ class UdvProducts extends Component
         $this->udv = Udv::where('id', $udv_id)->first();
 
         if($this->udv->products->isNotEmpty()) {
+            Cart::clear();
             foreach($this->udv->products as $product) {
                 Cart::remove($product->old_product_id);
                 if($product->stock > 0) {
