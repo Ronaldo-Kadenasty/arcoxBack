@@ -81,7 +81,9 @@ class Sales extends Component
     {
         $cart = Cart::getContent()->sortBy('name');
         $products = Product::get();
-        $promotions = PromotionDetail::with(['product', 'promotionProducts', 'promotion'])->where('status', true)->get();
+        $promotions = PromotionDetail::with(['product', 'promotionProducts', 'promotion'])->whereHas('promotion', function($query) {
+            return $query->where('code','!=', 'PxQR');
+        })->where('status', true)->get();
         return view('livewire.sales.sales', compact('cart', 'products', 'promotions'));
     }
 
