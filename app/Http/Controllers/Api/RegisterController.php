@@ -49,7 +49,12 @@ class RegisterController extends BaseController
         if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){ 
             $user = Auth::user(); 
             $success['token'] =  $user->createToken('MyApp')->plainTextToken; 
-            $success['seller'] =   new UserResource($user);
+            if($user->hasrole('Seller')) {
+                $success['seller'] =   new UserResource($user);
+            } else {
+                $success['client'] =   new UserResource($user);
+            }
+            
    
             return $this->sendResponse($success, 'User login successfully.');
         } else{ 
