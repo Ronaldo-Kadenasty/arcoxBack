@@ -59,6 +59,7 @@ Route::get('/optimize', function () {
 
 Route::middleware([
     'auth:sanctum',
+    'permission.login',
     config('jetstream.auth_session'),
     'verified'
 ])->group(function () {

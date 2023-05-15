@@ -13,6 +13,7 @@
                 <th>Categoría</th>
                 <th>Descripción</th>
                 <th>Editar</th>
+                <th>Eliminar</th>
             </thead>
             <tbody>
                 @foreach ($categories as $category)
@@ -22,9 +23,14 @@
                         </td>
                         <td>{{ $category->name }}</td>
                         <td class="text-wrap">{{ $category->description }}</td>
-                        <td> 
+                        <td>
                             @can('Editar categorias')
                             <a href="{{ route('edit-category', $category->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
+                            @endcan
+                        </td>
+                        <td>
+                            @can('Eliminar categorias')
+                                <button class="btn btn-danger" onclick="deleteCategory({{ $category->id }})" ><i class="fas fa-trash"></i></button>
                             @endcan
                         </td>
                     </tr>
@@ -38,6 +44,18 @@
         document.addEventListener('livewire:load', function () {
             Livewire.emit('changeLabel', 'images/BARRACATEGORIA.svg');
         });
+
+        function deleteCategory(category_id) {
+            Swal.fire({
+                    title: '¿Seguro que desea eliminar esta categoría?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Confirmar',
+                }).then((result) => {
+                if (result.isConfirmed) {
+                   @this.deleteCategory(category_id);
+                }
+            })
+        }
     </script>
 
 </div>

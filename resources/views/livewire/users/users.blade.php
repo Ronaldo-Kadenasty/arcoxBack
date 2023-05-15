@@ -24,6 +24,7 @@
                     <th>Qr</th>
                 @endif
                 <th>Editar</th>
+                <th>Bloquear usuario</th>
             </thead>
             <tbody>
                 @foreach ($users as $user)
@@ -33,14 +34,23 @@
                         <td>{{ $user->phone }}</td>
                         <td>{{ $user->business }}</td>
                         @if($this->role == 'Client')
-                            <td> 
+                            <td>
                                 <a href="{{ route('generateQr', $user->id) }}" target="_blank" class="btn btn-primary">Ver</a>
                             </td>
                         @endif
-                        <td> 
+                        <td>
                             @canany(['Editar clientes', 'Editar gerentes', 'Editar vendedores'])
                             <a href="{{ route('edit-user', [$this->role, $user->id]) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
                             @endcanany
+                        </td>
+                        <td>
+                            <button class="btn @if($user->is_active) btn-danger @else btn-primary @endif" wire:click="changeStatus({{ $user->id }})">
+                                @if($user->is_active)
+                                    Bloquear
+                                @else
+                                    Desbloquear
+                                @endif
+                            </button>
                         </td>
                     </tr>
                 @endforeach
@@ -65,7 +75,7 @@
             if(role == 'General Manager') {
                 img = 'BARRAGERENTES';
             }
-            
+
             Livewire.emit('changeLabel', 'images/'+img+'.svg');
         });
     </script>

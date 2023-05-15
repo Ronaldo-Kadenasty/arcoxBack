@@ -9,7 +9,7 @@ use Livewire\WithPagination;
 class Users extends Component
 {
     use WithPagination;
-    
+
     protected $paginationTheme = 'bootstrap';
 
     public $name, $role;
@@ -29,6 +29,18 @@ class Users extends Component
         })->latest('id')->paginate(15);
 
         return view('livewire.users.users', compact('users'));
+    }
+
+    public function changeStatus($user_id) {
+        $user = User::find($user_id);
+        $user->is_active = !$user->is_active;
+        $user->update();
+
+        if($user->is_active) {
+            $this->dispatchBrowserEvent('success', 'Usuario desbloqueado');
+        } else {
+            $this->dispatchBrowserEvent('success', 'Usuario bloqueado');
+        }
     }
 
     public function resetFilters() {
