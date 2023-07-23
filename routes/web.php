@@ -34,7 +34,9 @@ use App\Http\Livewire\Users\AddUser;
 use App\Http\Livewire\Users\EditUser;
 use App\Http\Livewire\Users\Menu as MenuUsers;
 use App\Http\Livewire\Users\Users;
+use App\Models\Product;
 use App\Models\Setting;
+use App\Models\UdvProduct;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
@@ -126,15 +128,27 @@ Route::middleware([
 });
 
 Route::get('/testing', function () {
-    $setting = new Setting();
-    $setting->slug = 'descuento-udv';
-    $setting->column_name = 'Descuento por producto UDV ($)';
-    $setting->value = 100;
-    $setting->save();
+    // $setting = new Setting();
+    // $setting->slug = 'descuento-udv';
+    // $setting->column_name = 'Descuento por producto UDV ($)';
+    // $setting->value = 100;
+    // $setting->save();
 
-    $oldSetting = Setting::where('column_name','Descuento')->first();
-    $oldSetting->slug = 'descuento-sat';
-    $oldSetting->column_name = 'Descuento general SAT (%)';
-    $oldSetting->update();
+    // $oldSetting = Setting::where('column_name','Descuento')->first();
+    // $oldSetting->slug = 'descuento-sat';
+    // $oldSetting->column_name = 'Descuento general SAT (%)';
+    // $oldSetting->update();
+
+    $products = Product::get();
+    foreach($products as $product) {
+        $product->price = ceil($product->price);
+        $product->update();
+    }
+
+    $udv_products = UdvProduct::get();
+    foreach($udv_products as $udv_product) {
+        $udv_product->price = ceil($udv_product->price);
+        $udv_product->update();
+    }
 });
 
