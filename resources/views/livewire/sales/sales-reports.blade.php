@@ -24,7 +24,7 @@
             <label for="to">Fecha final</label>
             <input wire:model="to" type="date" class="form-control" placeholder="Fecha final">
         </div>
-    
+
         <div class="col-auto d-flex align-items-end">
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
@@ -36,7 +36,7 @@
                 {{-- <div class="col-auto d-flex align-items-end">
                     <a href="{{ route('sales-report-by-date-excel', [$reportType, $from, $to]) }}" target="_blank" class="btn btn-success">Exportar EXCEL</a>
                 </div> --}}
-            @else 
+            @else
                 <div class="col-auto d-flex align-items-end">
                     <a href="{{ route('daily-sales-report-pdf', $reportType) }}" target="_blank" class="btn btn-primary">EXPORTAR PDF <i class="fas fa-file-export"></i></a>
                 </div>
@@ -45,17 +45,17 @@
                 </div> --}}
             @endif
         @endcan
-       
+
     </form>
     <div class="col-12">
         <h6 class="text-end mt-2">
-            <b>Ventas totales:</b>  ${{ number_format($total_sales,2) }} {{-- - <b>Articulos totales:</b>  {{ $total_items }} --}} <br> 
+            <b>Ventas totales:</b>  ${{ number_format($total_sales,2) }} {{-- - <b>Articulos totales:</b>  {{ $total_items }} --}} <br>
             <b>Gastos totales:</b> ${{ number_format($total_expenses,2) }} <br>
             <b>Total:</b> ${{ number_format($total_sales - $total_expenses,2) }}
         </h6>
     </div>
     <div class="table-responsive">
-        <h6 class="text-start">Ventas   
+        <h6 class="text-start">Ventas
             @if ($from && $to && $reportType == '1')
                 del {{ $from }} al {{ $to }}
             @else
@@ -69,6 +69,7 @@
                 <th>Total antes de descuentos</th>
                 <th>Descuento producto regalado</th>
                 <th>Descuento por compra</th>
+                <th>Descuento por productos UDV</th>
                 <th>Total</th>
                 <th>Articulos totales</th>
                 <th>Articulos regalados</th>
@@ -94,6 +95,7 @@
                             <td>${{ number_format($sale->total_before_discounts, 2) }}</td>
                             <td>${{ number_format($sale->discount_for_gift_products, 2) }}</td>
                             <td>${{ number_format($sale->discount_for_purchase_quantity, 2) }}</td>
+                            <td>${{ number_format($sale->discount_for_products, 2) }}</td>
                             <td>${{ number_format($sale->total, 2) }}</td>
                             <td>{{ $sale->items }}</td>
                             <td>{{ $sale->gift_products }}</td>
@@ -102,16 +104,16 @@
                                 <button wire:click.prevent="viewDetails({{ $sale }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#saleDetail"><i class="fas fa-info-circle"></i></button>
                             </td>
                         </tr>
-                    @endforeach 
+                    @endforeach
                 @endif
-                
+
             </tbody>
         </table>
         {{ $sales->links() }}
     </div>
     <br>
     <div class="table-responsive">
-        <h6 class="text-start">Gastos   
+        <h6 class="text-start">Gastos
             @if ($from && $to && $reportType == '1')
                 del {{ $from }} al {{ $to }}
             @else
@@ -148,14 +150,14 @@
                                 <button wire:click.prevent="viewDetailsBills({{ $bill->id }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#expenseDetailReport"><i class="fas fa-info-circle"></i></button>
                             </td>
                         </tr>
-                    @endforeach 
+                    @endforeach
                 @endif
-                
+
             </tbody>
         </table>
         {{ $bills->links() }}
     </div>
-    
+
     <!-- Modal Detalles de producto -->
     <div class="modal fade" id="saleDetail" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-scrollable">
@@ -166,7 +168,7 @@
             </div>
             <div class="modal-body">
                 <div class="d-flex justify-content-center">
-                    <div class="spinner-border text-info" wire:loading wire:target="viewDetails"></div>     
+                    <div class="spinner-border text-info" wire:loading wire:target="viewDetails"></div>
                 </div>
                 <table class="table table-striped text-nowrap" wire:loading.remove wire:target="viewDetails">
                     <thead>
@@ -174,6 +176,7 @@
                         <th>Producto</th>
                         <th>Precio</th>
                         <th>Articulos</th>
+                        <th>Descuento</th>
                         <th>Total</th>
                     </thead>
                     <tbody>
@@ -184,9 +187,10 @@
                                     <td>{{ $detail->product->name }}</td>
                                     <td>${{ number_format($detail->price, 2) }}</td>
                                     <td>{{ $detail->quantity }}</td>
+                                    <td>${{ number_format($detail->discount, 2) }}</td>
                                     <td>${{ number_format($detail->price * $detail->quantity, 2) }}</td>
                                 </tr>
-                            @endforeach 
+                            @endforeach
                         @endif
                     </tbody>
                 </table>
@@ -208,7 +212,7 @@
             </div>
             <div class="modal-body">
                 <div class="d-flex justify-content-center">
-                    <div class="spinner-border text-info" wire:loading wire:target="viewDetailsBills"></div>     
+                    <div class="spinner-border text-info" wire:loading wire:target="viewDetailsBills"></div>
                 </div>
                 <table class="table table-striped text-nowrap" wire:loading.remove wire:target="viewDetailsBills">
                     <thead>
@@ -224,7 +228,7 @@
                                     <td>{{ $detail->description }}</td>
                                     <td>${{ number_format($detail->amount, 2) }}</td>
                                 </tr>
-                            @endforeach 
+                            @endforeach
                         @endif
                     </tbody>
                 </table>

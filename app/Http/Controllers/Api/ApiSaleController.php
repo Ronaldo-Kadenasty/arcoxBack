@@ -24,7 +24,7 @@ class ApiSaleController extends BaseController
      */
     public function store(Request $request)
     {
-   
+
         $validator = Validator::make($request->all(), [
             'sale_code' => 'required',
             'total' => 'required',
@@ -34,13 +34,13 @@ class ApiSaleController extends BaseController
             'client_id' => '',
             'seller_id' => 'required',
             'udv_id' => 'required',
-            'products' => 'required', 
+            'products' => 'required',
         ]);
 
         $products = $request->products;
-   
+
         if($validator->fails()){
-            return $this->sendError('Validation Error.', $validator->errors());       
+            return $this->sendError('Validation Error.', $validator->errors());
         }
 
         DB::beginTransaction();
@@ -56,6 +56,7 @@ class ApiSaleController extends BaseController
                 'give_away' => $request->give_away,
                 'discount_for_gift_products' => $request->discount_for_gift_products,
                 'discount_for_purchase_quantity' => $request->discount_for_purchase_quantity,
+                'discount_for_products' => $request->discount_for_products,
                 'gift_products' => $request->gift_products,
                 'client_id' => $request->client_id,
                 'seller_id' => $request->seller_id,
@@ -65,12 +66,12 @@ class ApiSaleController extends BaseController
             if($sale) {
                 foreach($products as $item) {
                     SaleDetail::create([
-                        
                         'price' => $item['price'],
                         'quantity' => $item['quantity'],
-                        'product_id' => $item['id'],
+                        'product_id' => $item['product_id'],
                         'sale_id' => $sale->id,
-                    ]);                 
+                        'discount' => $item['discount']
+                    ]);
                 }
             }
 
@@ -83,14 +84,14 @@ class ApiSaleController extends BaseController
                 'component' => 'app\Http\Controllers\Api\ApiSaleController.php',
                 'function' => "store",
                 'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
-            ])->log("Error al guardar la venta");  
-            return $this->sendError('Validation Error.', $th->getMessage(). ' - Linea ' .$th->getLine());  
+            ])->log("Error al guardar la venta");
+            return $this->sendError('Validation Error.', $th->getMessage(). ' - Linea ' .$th->getLine());
         }
-   
-        
-   
+
+
+
         return $this->sendResponse(new SaleResource($sale), 'Sale created successfully.');
-    }    
+    }
 
 
     /**

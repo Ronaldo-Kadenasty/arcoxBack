@@ -5,9 +5,6 @@ namespace App\Http\Livewire\Products;
 use App\Models\CargoDetail;
 use App\Models\Product;
 use App\Models\Providers;
-use App\Models\Setting;
-use App\Models\Udv;
-use App\Models\UdvProduct;
 use Livewire\Component;
 use Darryldecode\Cart\Facades\CartFacade as Cart;
 use Illuminate\Support\Facades\DB;
@@ -22,13 +19,14 @@ class LoadProductInventory extends Component
         'provider_id.required' => 'El proveedor es requerido.',
         'bills.required' => 'El costo del flete es requerido.',
     ];
-    
+
     public $total, $itemsQuantity, $bills, $provider_id;
 
-    public function mount() {
-        $this->clearCart();  
+    public function mount()
+    {
+        $this->clearCart();
         $this->total = 0;
-        $this->itemsQuantity = 0;    
+        $this->itemsQuantity = 0;
     }
 
     public function render()
@@ -39,19 +37,20 @@ class LoadProductInventory extends Component
         return view('livewire.products.load-product-inventory', compact('cart', 'providers', 'products'));
     }
 
-    public function ScanCode($code, $type, $cant = 1) {
+    public function ScanCode($code, $type, $cant = 1)
+    {
         $this->dispatchBrowserEvent('resetCodeLoadProductInventory');
         $product = null;
-        if($type == 'code') {
+        if ($type == 'code') {
             $product = Product::where('barcode', $code)->first();
         } else {
             $product = Product::where('name', $code)->first();
         }
 
-        if($product == null || empty($product)) {
+        if ($product == null || empty($product)) {
             $this->dispatchBrowserEvent('warning', 'El producto no esta registrado, registrelo');
         } else {
-            if($this->InCart($product->id)) {
+            if ($this->InCart($product->id)) {
                 $cart = Cart::get($product->id);
                 $this->increaseQuantity($product->id, $cart->price);
                 return;
@@ -68,22 +67,24 @@ class LoadProductInventory extends Component
         }
     }
 
-    public function InCart($productId) {
+    public function InCart($productId)
+    {
         $exist = Cart::get($productId);
 
-        if($exist) {
+        if ($exist) {
             return true;
         } else {
             return false;
         }
     }
 
-    public function increaseQuantity($productId, $price ,$cant = 1) {
+    public function increaseQuantity($productId, $price, $cant = 1)
+    {
         $title = '';
         $product = Product::find($productId);
         $exist = Cart::get($productId);
-       
-        if($exist) {
+
+        if ($exist) {
             $title = 'Cantidad actualizada';
         } else {
             $title = 'Producto agregado';
@@ -92,18 +93,19 @@ class LoadProductInventory extends Component
         Cart::add($product->id, $product->name, $price, $cant, array(
             'image' => $product->image,
         ));
-    
+
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
 
         $this->dispatchBrowserEvent('success', $title);
     }
 
-    public function updatePrice($productId, $cost) {
+    public function updatePrice($productId, $cost)
+    {
         $product = Product::find($productId);
         $exist = Cart::get($productId);
-       
-        if($exist) {
+
+        if ($exist) {
             $title = 'Cantidad actualizada';
         } else {
             $title = 'Producto agregado';
@@ -112,20 +114,20 @@ class LoadProductInventory extends Component
         Cart::update($product->id, array(
             'price' => $cost, // new item price, price can also be a string format like so: '98.67'
         ));
-    
+
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
 
         $this->dispatchBrowserEvent('success', $title);
-          
     }
-    public function updateQuantity($productId, $price, $cant = 1) {
+    public function updateQuantity($productId, $price, $cant = 1)
+    {
         $title = '';
         $product = Product::find($productId);
         $exist = Cart::get($productId);
 
 
-        if($exist) {
+        if ($exist) {
             $title = 'Cantidad actualizada';
         } else {
             $title = 'Producto agregado';
@@ -133,32 +135,34 @@ class LoadProductInventory extends Component
 
         $this->removeItem($productId);
 
-        if($cant > 0) {
+        if ($cant > 0) {
             Cart::add($product->id, $product->name, $price, $cant, array(
                 'image' => $product->image,
             ));
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
 
-            $this->dispatchBrowserEvent('success', $title);   
+            $this->dispatchBrowserEvent('success', $title);
         }
     }
 
-    public function removeItem($productId) {
+    public function removeItem($productId)
+    {
         Cart::remove($productId);
         $this->total = Cart::getTotal();
         $this->itemsQuantity = Cart::getTotalQuantity();
         $this->emit('success', 'Producto eliminado');
     }
-  
-    public function decreaseQuantity($productId, $price) {
+
+    public function decreaseQuantity($productId, $price)
+    {
         $item = Cart::get($productId);
         $product = Product::find($productId);
         Cart::remove($productId);
 
         $newQuantity = ($item->quantity) - 1;
 
-        if($newQuantity > 0) {
+        if ($newQuantity > 0) {
             Cart::add($item->id, $item->name, $price, $newQuantity, array(
                 'image' => $product->image,
             ));
@@ -169,7 +173,8 @@ class LoadProductInventory extends Component
         $this->dispatchBrowserEvent('success', 'Producto eliminado');
     }
 
-    public function clearCart() {
+    public function clearCart()
+    {
         Cart::clear();
         $this->total = 0;
         $this->itemsQuantity = 0;
@@ -177,26 +182,27 @@ class LoadProductInventory extends Component
         $this->dispatchBrowserEvent('success', 'Carrito vacio');
     }
 
-     public function loadInventory() {
+    public function loadInventory()
+    {
         $this->validate([
             'provider_id' => 'required',
             'bills' => 'required',
         ]);
 
-        if($this->total <= 0) {
+        if ($this->total <= 0) {
             $this->dispatchBrowserEvent('warning', 'Agrega productos a cargar');
             return;
         }
 
         DB::beginTransaction();
-     
+
         try {
             $items = Cart::getContent();
-            foreach($items as $item) {  // crea un nuevo producto en el inventario de udv
+            foreach ($items as $item) {  // crea un nuevo producto en el inventario de udv
                 $product = Product::find($item->id);
 
                 $piezas_totales = 0;
-                if($product->type == 'Paquete') {
+                if ($product->type == 'Paquete') {
                     $piezas_totales = $product->pieces_per_package * $item->quantity;
                 } else {
                     $piezas_totales = $item->quantity;
@@ -204,23 +210,22 @@ class LoadProductInventory extends Component
 
                 $precio_total_producto = $item->price * $item->quantity;
                 $porcentage_de_flete = (($precio_total_producto * 100) / $this->total);
-                $costo_de_flete = (($this->bills * $porcentage_de_flete)/100);
+                $costo_de_flete = (($this->bills * $porcentage_de_flete) / 100);
                 $costo_neto_producto = ($precio_total_producto + $costo_de_flete) / $piezas_totales;
-                $precio_calculado = (($costo_neto_producto * $product->profit_percentage)/100) + $costo_neto_producto;
+                $precio_calculado = (($costo_neto_producto * $product->profit_percentage) / 100) + $costo_neto_producto;
 
                 $product->stock = $product->stock + $piezas_totales;
                 $product->provider_id = $this->provider_id;
                 $product->last_price = $item->price;
-                
-                if($product->type == 'Paquete') {
+
+                if ($product->type == 'Paquete') {
                     $product->net_cost = $costo_neto_producto * $product->pieces_per_package;
                     $precio_paquete = $precio_calculado * $product->pieces_per_package;
-                    if($product->price < $precio_paquete) {
-                        $product->price = $precio_paquete;
+                    if ($product->price < $precio_paquete) {
+                        $product->price = ceil($precio_paquete);
                         // precio de una pieza del paquete
                         $product->piece->net_cost = $costo_neto_producto;
-                        $product->piece->price = $precio_calculado;
-                       
+                        $product->piece->price = ceil($precio_calculado);
                     }
 
                     $product->piece->stock = $product->piece->stock + $piezas_totales;
@@ -233,14 +238,14 @@ class LoadProductInventory extends Component
                     // Si se carga piezas sueltas calcular el total de paquetes que estas conforman
                     $pieces = $product->stock + $piezas_totales;
                     $total_package = floor($pieces / 20);
-                    if($product->package) {  
+                    if ($product->package) {
                         $product->package->total_package = $total_package;
                         $product->package->update();
                     }
 
                     $product->net_cost = $costo_neto_producto;
-                    if($product->price < $precio_calculado) {
-                        $product->price = $precio_calculado;
+                    if ($product->price < $precio_calculado) {
+                        $product->price = ceil($precio_calculado);
                     }
                 }
 
@@ -272,6 +277,4 @@ class LoadProductInventory extends Component
             $this->dispatchBrowserEvent('error', $th->getMessage());
         }
     }
-
-  
 }

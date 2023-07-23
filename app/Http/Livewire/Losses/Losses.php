@@ -5,9 +5,9 @@ namespace App\Http\Livewire\Losses;
 use App\Models\Loss;
 use App\Models\Product;
 use App\Models\Udv;
+use App\Models\UdvProduct;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use phpDocumentor\Reflection\Types\This;
 use Throwable;
 
 class Losses extends Component
@@ -19,8 +19,9 @@ class Losses extends Component
         'concept.required' => 'Los detalles son requeridos.',
     ];
 
-    public function mount($product_id) {
-        $this->product = Product::find($product_id); 
+    public function mount($product_id)
+    {
+        $this->product = Product::find($product_id);
     }
 
     public function render()
@@ -30,52 +31,52 @@ class Losses extends Component
         return view('livewire.losses.losses', compact('losses', 'udvs'));
     }
 
-    public function save() {
+    public function save()
+    {
         $this->validate([
             'loss' => 'required',
             'concept' => 'required',
         ]);
-        
+        dd($this->udv_id);
         DB::beginTransaction();
         try {
 
-            if($this->udv_id) {
-                if($this->product->type == 'Paquete' && $this->product->total_package < $this->loss) {
+            if ($this->udv_id) {
+                if ($this->product->type == 'Paquete' && $this->product->total_package < $this->loss) {
                     $this->dispatchBrowserEvent('warning', 'Stock insuficiente para cambiar mermas');
                     return;
                 }
-    
-                if($this->product->type == 'Pieza' && $this->product->stock < $this->loss) {
+
+                if ($this->product->type == 'Pieza' && $this->product->stock < $this->loss) {
                     $this->dispatchBrowserEvent('warning', 'Stock Insuficiente para cambiar mermas');
                     return;
                 }
             }
-
-            
 
             $loss = new Loss;
             $loss->loss = $this->loss;
             $loss->concept = $this->concept;
             $loss->product_id = $this->product->id;
             $loss->udv_id = $this->udv_id;
-            if($loss->save()) {
+            $loss->save();
 
-                if($this->product->type == 'Paquete') {
-                    $total_package = $this->product->total_package - $this->loss; 
+            if ($this->udv_id == null) {
+                if ($this->product->type == 'Paquete') {
+                    $total_package = $this->product->total_package - $this->loss;
                     $stock = $this->product->stock - ($this->loss * $this->product->pieces_per_package);
 
-                    $this->product->total_package = $total_package; 
-                    $this->product->stock = $stock;   
-                    
+                    $this->product->total_package = $total_package;
+                    $this->product->stock = $stock;
+
                     $this->product->piece->total_package = $total_package;
                     $this->product->piece->stock = $stock;
                     $this->product->piece->save();
                 } else {
-                    if($this->product->package) {
+                    if ($this->product->package) {
                         $stock = $this->product->stock - $this->loss;
                         $package = floor($stock / $this->product->package->pieces_per_package);
 
-                        $this->product->total_package = $package; 
+                        $this->product->total_package = $package;
                         $this->product->stock = $stock;
 
                         $this->product->package->total_package = $package;
@@ -85,16 +86,19 @@ class Losses extends Component
                         $stock = $this->product->stock - $this->loss;
                         $this->product->stock = $stock;
                     }
-                    
                 }
-            
+
                 $this->product->save();
+            } else {
+                $udv_product = UdvProduct::where('udv_id', $this->udv_id)->where('barcode', $this->product->barcode)->first();
+
             }
+
+
 
             DB::commit();
             $this->reset('loss', 'concept', 'udv_id');
             $this->dispatchBrowserEvent('success', 'Datos actualizados correctamente');
-
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
@@ -102,9 +106,8 @@ class Losses extends Component
                 'key' => "Error al agregar mermas",
                 'component' => 'app\Http\Livewire\Losses\Losses.php',
                 'function' => "save",
-                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
-            ])->log("Error al agregar mermas");   
+                'error' => $th->getMessage() . ' - Linea ' . $th->getLine()
+            ])->log("Error al agregar mermas");
         }
-        
     }
 }

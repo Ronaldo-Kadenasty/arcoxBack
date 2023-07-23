@@ -6,18 +6,15 @@ use App\Models\Bill;
 use App\Models\ExpenseDetails;
 use App\Models\Sale;
 use App\Models\SaleDetail;
-use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class SalesReports extends Component
 {
     use WithPagination;
-    
+
     protected $paginationTheme = 'bootstrap';
 
     public $user_id, $from, $to, $total_sales = 0, $total_items = 0, $reportType, $total_expenses;
@@ -76,7 +73,7 @@ class SalesReports extends Component
         $this->total_sales = $sales ? $sales->sum('total') : 0;
         $this->total_items = $sales ? $sales->sum('items') : 0;
         $this->total_expenses = $bills ? $bills->sum('total_expenses') : 0;
-        
+
         return view('livewire.sales.sales-reports', compact('users', 'sales', 'bills'));
     }
 

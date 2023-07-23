@@ -5,6 +5,8 @@ namespace App\Http\Livewire\Products;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Providers as Provider;
+use App\Models\UdvProduct;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
@@ -32,7 +34,7 @@ class EditProduct extends Component
         'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
     ];
 
-    public function mount($product_id) { 
+    public function mount($product_id) {
         $this->product = Product::where('id', $product_id)->first();
         $this->name = $this->product->name;
         $this->description = $this->product->description;
@@ -63,7 +65,7 @@ class EditProduct extends Component
             'category_id' => 'required',
             'profit_percentage' => 'required',
         ]);
-
+        DB::beginTransaction();
         try {
             $this->product->slug = Str::slug($this->name);
             $this->product->name = $this->name;
@@ -74,43 +76,52 @@ class EditProduct extends Component
             $this->product->profit_percentage = $this->profit_percentage;
             $this->product->category_id = $this->category_id;
 
-            if($this->image != $this->product->image) { 
+            if($this->image != $this->product->image) {
                 if(isset($this->image)) {
                     $this->validate([
                         'image' => 'image|mimes:jpeg,png,jpg|max:500',
                     ]);
-                   
+
                     $file = $this->image;
                     $fileExtension = $file->getClientOriginalExtension();
                     $filename = date("Ymd-hisa.").$fileExtension;
-    
+
                     $this->image->storeAs('images_products/', $filename);
-    
+
                     if($this->tempImg != null) {
                         if(file_exists($this->tempImg)) {
                             unlink($this->tempImg);
                         }
                     }
-    
+
                     $this->product->image = 'images_products/'.$filename;
-                   
-                }  
+
+                }
             }
-    
+
             $this->product->update();
-            
+
+            $udv_products = UdvProduct::where('barcode',$this->product->barcode)->get();
+            foreach($udv_products as $udv_product) {
+                $udv_product->price = $this->product->price;
+                $udv_product->update();
+            }
+
+            DB::commit();
+
             return redirect('products');
 
         } catch (Throwable $th) {
+            DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
             activity()->withProperties([
                 'key' => "Error al editar un producto",
                 'component' => 'app\Http\Livewire\Products\EditProduct.php',
                 'function' => "update",
                 'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
-            ])->log("Error al editar un producto");   
+            ])->log("Error al editar un producto");
         }
-        
+
     }
-    
+
 }

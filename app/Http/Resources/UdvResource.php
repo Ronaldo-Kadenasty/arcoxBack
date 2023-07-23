@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Models\User;
+use App\Models\Setting;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UdvResource extends JsonResource
@@ -18,6 +18,7 @@ class UdvResource extends JsonResource
         $products = $this->whenLoaded('products');
         return [
             'id' => $this->id,
+            'max_discount_for_products' => Setting::where('slug','descuento-sat')->first()->value,
             'name' => $this->name,
             'travel_route' => $this->travel_route,
             'car_registration_number' => $this->car_registration_number,

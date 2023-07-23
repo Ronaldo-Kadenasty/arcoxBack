@@ -26,7 +26,7 @@ class SaleDetail extends Model
 
     protected function price(): Attribute {
         if(Auth::user()->hasrole('Fake Admin')) {
-            $settings = Setting::where('column_name','Descuento')->first();
+            $settings = Setting::where('slug','descuento-sat')->first();
 
             return Attribute::make(
                 get: fn ($value) => $value - (((float)$settings->value * $value) / 100),

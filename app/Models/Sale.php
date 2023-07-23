@@ -18,7 +18,7 @@ class Sale extends Model
     public function seller() {
         return $this->belongsTo(User::class, 'seller_id');
     }
- 
+
     public function client() {
         return $this->belongsTo(User::class, 'client_id');
     }
@@ -30,7 +30,7 @@ class Sale extends Model
     protected function total(): Attribute
     {
         if(Auth::user()->hasrole('Fake Admin')) {
-            $settings = Setting::where('column_name','Descuento')->first();
+            $settings = Setting::where('slug','descuento-sat')->first();
 
             return Attribute::make(
                 get: fn ($value) => $value - (((float)$settings->value * $value) / 100),

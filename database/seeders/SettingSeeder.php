@@ -16,8 +16,15 @@ class SettingSeeder extends Seeder
     public function run()
     {
         Setting::create([
-            'column_name' => 'Descuento',
+            'column_name' => 'Descuento general SAT (%)',
             'value' => 20,
+            'slug' => 'descuento-sat'
+        ]);
+
+        Setting::create([
+            'column_name' => 'Descuento por producto UDV ($)',
+            'value' => 100,
+            'slug' => 'descuento-udv'
         ]);
     }
 }
