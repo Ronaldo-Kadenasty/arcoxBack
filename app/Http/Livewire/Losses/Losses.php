@@ -37,7 +37,7 @@ class Losses extends Component
             'loss' => 'required',
             'concept' => 'required',
         ]);
-        dd($this->udv_id);
+
         DB::beginTransaction();
         try {
 
@@ -89,9 +89,22 @@ class Losses extends Component
                 }
 
                 $this->product->save();
+                $this->dispatchBrowserEvent('success', 'se borro de almacen');
             } else {
                 $udv_product = UdvProduct::where('udv_id', $this->udv_id)->where('barcode', $this->product->barcode)->first();
+                if ($udv_product->type == 'Paquete') {
+                    $stock = $udv_product->stock - $this->loss;
+                    $total_pieces = $udv_product->total_pieces - ($stock * $udv_product->pieces_per_package);
+                    $udv_product->stock = $stock;
+                    $udv_product->total_pieces = $total_pieces;
+                    $udv_product->save();
+                } else {
+                    $stock = $udv_product->stock - $this->loss;
+                    $udv_product->stock = $stock;
+                }
 
+                $udv_product->save();
+                $this->dispatchBrowserEvent('success', 'se borro de udv');
             }
 
 
