@@ -22,13 +22,13 @@ class UdvProducts extends Component
 
         if($this->udv->products->isNotEmpty()) {
             Cart::clear();
-            foreach($this->udv->products as $product) {
-                Cart::remove($product->old_product_id);
-                if($product->stock > 0) {
-                    Cart::add($product->old_product_id, $product->name, $product->price, $product->stock, array(
-                        'image' => $product->image,
-                        'barcode' => $product->barcode,
-                        'udv_max_stock' => $product->udv_max_stock,
+            foreach($this->udv->products as $udvproduct) {
+                Cart::remove($udvproduct->old_product_id);
+                if($udvproduct->stock > 0) {
+                    Cart::add($udvproduct->old_product_id, $udvproduct->name, $udvproduct->price, $udvproduct->stock, array(
+                        'image' => $udvproduct->image,
+                        'barcode' => $udvproduct->barcode,
+                        'udv_max_stock' => $udvproduct->udv_max_stock,
                     ));
                 }
 
@@ -92,6 +92,7 @@ class UdvProducts extends Component
     public function validations($productId, $cant, $function) {
         $product = Product::find($productId); //Producto almacen general
         $cart = Cart::get($productId); //Carrito
+        $cartquantity = $cart->quantity;
         $udvProduct = UdvProduct::where('old_product_id', $product->id)->where('udv_id', $this->udv->id)->first(); //Producto en UDV
         $is_valid = true;
         $title = '';
@@ -99,7 +100,7 @@ class UdvProducts extends Component
         if($function == 'decreaseQuantity') {
             if($cart) {  // existe en el carrito
                 if($udvProduct != null) { //existe en bd
-                    if( $cart->quantity <= $udvProduct->stock) {
+                    if($cartquantity <= $udvProduct->stock) {
                         $this->dispatchBrowserEvent('warning', 'No puedes remover stock existente');
                         $is_valid = false;
                     }
@@ -110,7 +111,7 @@ class UdvProducts extends Component
 
         if($function == 'updateQuantity') {
             if($udvProduct == null || empty($udvProduct)) { // no se ha guardo en bd
-                if($product->udv_max_stock < $cant) {
+                if($cant >= $product->udv_max_stock) {
                     $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
                     $is_valid = false;
                 }
@@ -143,7 +144,7 @@ class UdvProducts extends Component
 
 
             } else { // esta guardado en la bd
-                if($udvProduct->udv_max_stock < $cant) {
+                if($cant >= $udvProduct->udv_max_stock) {
                     $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
                     $is_valid = false;
                 }
@@ -190,19 +191,19 @@ class UdvProducts extends Component
 
         if($function == 'increaseQuantity') {
             if($udvProduct == null || empty($udvProduct)) { // no se ha guardo en bd
-                if($product->udv_max_stock < $cart->quantity) {
+                if($cartquantity >= $product->udv_max_stock) {
                     $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
                     $is_valid = false;
                 }
 
                 if($cart) {  // existe en el carrito
                     $title = 'Cantidad actualizada';
-                    if($product->type == 'Paquete' && $product->total_package < ($cart->quantity + $cant)) {
+                    if($product->type == 'Paquete' && $product->total_package < ($cartquantity + $cant)) {
                         $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                         $is_valid = false;
                     }
 
-                    if($product->type == 'Pieza' && $product->stock < ($cart->quantity + $cant)) {
+                    if($product->type == 'Pieza' && $product->stock < ($cartquantity + $cant)) {
                         $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                         $is_valid = false;
                     }
@@ -223,19 +224,19 @@ class UdvProducts extends Component
 
 
             } else { // esta guardado en la bd
-                if($udvProduct->udv_max_stock < $cart->quantity) {
+                if($cartquantity >= $udvProduct->udv_max_stock) {
                     $this->dispatchBrowserEvent('warning', 'El Stock permitido de este producto es: ' . $product->udv_max_stock);
                     $is_valid = false;
                 }
 
                 if($cart) {  // tiene stock disponible en bd
                     $title = 'Cantidad actualizada';
-                    if($product->type == 'Paquete' && $product->total_package < (($cart->quantity + $cant ) - $udvProduct->stock)) {
+                    if($product->type == 'Paquete' && $product->total_package < (($cartquantity + $cant ) - $udvProduct->stock)) {
                         $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                         $is_valid = false;
                     }
 
-                    if($product->type == 'Pieza' && $product->stock < (($cart->quantity + $cant ) - $udvProduct->stock)) {
+                    if($product->type == 'Pieza' && $product->stock < (($cartquantity + $cant ) - $udvProduct->stock)) {
                         $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                         $is_valid = false;
                     }
@@ -270,10 +271,10 @@ class UdvProducts extends Component
     public function increaseQuantity($productId, $cant = 1) {
         $product = Product::find($productId); //Producto almacen general
 
-        $validations = $this->validations($productId, $cant, 'increaseQuantity'); //Validaciones para carga de producto
+        $validations = $this->validations($productId, (int)$cant, 'increaseQuantity'); //Validaciones para carga de producto
 
         if($validations['is_valid']) {
-            Cart::add($product->id, $product->name, $product->price, $cant, array(
+            Cart::add($product->id, $product->name, $product->price, (int)$cant, array(
                 'image' => $product->image,
                 'barcode' => $product->barcode,
                 'udv_max_stock' => $product->udv_max_stock,
@@ -290,10 +291,10 @@ class UdvProducts extends Component
         $product = Product::find($productId);
         $udvProduct = UdvProduct::where('old_product_id', $productId)->where('udv_id', $this->udv->id)->first();;
         if($udvProduct != null) {
-            $udvProduct->udv_max_stock = $cant;
+            $udvProduct->udv_max_stock = (int)$cant;
             $udvProduct->update();
         }
-        $product->udv_max_stock = $cant;
+        $product->udv_max_stock = (int)$cant;
         $product->update();
         $this->dispatchBrowserEvent('success', 'Se actualizo el Max Stock de ' . $product->name);
 
@@ -303,15 +304,15 @@ class UdvProducts extends Component
     public function updateQuantity($productId, $cant = 1) {
         $product = Product::find($productId);
 
-        $validations = $this->validations($productId, $cant, 'updateQuantity'); //Validaciones para carga de producto
+        $validations = $this->validations($productId, (int)$cant, 'updateQuantity'); //Validaciones para carga de producto
 
         if($validations['is_valid'])  {
             Cart::remove($productId);
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
 
-            if($cant > 0) {
-                Cart::add($product->id, $product->name, $product->price, $cant, array(
+            if((int)$cant > 0) {
+                Cart::add($product->id, $product->name, $product->price, (int)$cant, array(
                     'image' => $product->image,
                     'barcode' => $product->barcode,
                     'udv_max_stock' => $product->udv_max_stock,
