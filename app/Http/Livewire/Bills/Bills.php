@@ -12,19 +12,19 @@ class Bills extends Component
 {
 
     use WithPagination;
-    
+
     protected $paginationTheme = 'bootstrap';
 
     public $udv_id, $from, $to, $total_expenses = 0;
-    public $expenseDetails;
+    public $expenseDetails = [], $reportType = 0;
 
     public function mount() {
         $this->reportType = '0';
-        $this->expeseDetails = [];
+        $this->expenseDetails = [];
     }
 
     public function updated() {
-        $this->expeseDetails = [];
+        $this->expenseDetails = [];
     }
 
     public function render()
@@ -36,7 +36,7 @@ class Bills extends Component
                 } else {
                     $query->where('udv_id', $this->udv_id);
                 }
-                
+
             }
         })->where(function($query) {
             if($this->from && $this->to) {
@@ -47,13 +47,13 @@ class Bills extends Component
         $udvs = Udv::all();
 
         $this->total_expenses = $bills ? $bills->sum('total_expenses') : 0;
-        
+
         return view('livewire.bills.bills', compact('bills', 'udvs'));
-        
+
     }
 
     public function viewDetails($bill_id) {
-        $this->expeseDetails = ExpenseDetails::where('bill_id', $bill_id)->get();
+        $this->expenseDetails = ExpenseDetails::where('bill_id', $bill_id)->get();
     }
 
     public function resetFilters() {

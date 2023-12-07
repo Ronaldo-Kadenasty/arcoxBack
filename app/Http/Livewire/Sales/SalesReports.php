@@ -17,7 +17,7 @@ class SalesReports extends Component
 
     protected $paginationTheme = 'bootstrap';
 
-    public $user_id, $from, $to, $total_sales = 0, $total_items = 0, $reportType, $total_expenses;
+    public $user_id, $from, $to, $total_sales = 0, $total_items = 0, $reportType = '0', $total_expenses;
     public $saleDetails;
     public $expenseDetails;
 
