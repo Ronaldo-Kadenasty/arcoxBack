@@ -1,25 +1,31 @@
 <div class="row d-flex justify-content-center align-items-top mt-4">
     <div class="row col-12 d-flex justify-content-center mb-4">
         <div class="col-12 col-md-4">
-            <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value, 'code')" type="text" class="form-control text-center" placeholder="Cargar producto">
+            <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value, 'code')"
+                type="text" class="form-control text-center" placeholder="Cargar producto">
         </div>
         <div class="col-12 col-md-4">
-            <input id="nameUdvProducts" wire:keydown.enter.prevent="ScanCode(document.getElementById('nameUdvProducts').value, 'name')" class="form-control text-center" list="datalistLoadUdvs" placeholder="Busca el nombre de un producto..." autocomplete="off">
+            <input id="nameUdvProducts"
+                wire:keydown.enter.prevent="ScanCode(document.getElementById('nameUdvProducts').value, 'name')"
+                class="form-control text-center" list="datalistLoadUdvs" placeholder="Busca el nombre de un producto..."
+                autocomplete="off">
             <datalist id="datalistLoadUdvs">
                 @foreach ($products as $product)
-                    <option value="{{ $product->name }}">
-                @endforeach
+                <option value="{{ $product->name }}">
+                    @endforeach
             </datalist>
         </div>
     </div>
     <div class="col-12 col-md-9">
-        
         <div class="card col-12">
             <div class="card-body col-12">
+                <div class="col-12 my-1">
+                    <input wire:model="search" type="text" class="form-control" placeholder="Buscar producto">
+                </div>
                 @if ($total > 0)
-                    <div class="table-responsive">
-                        <table class="table table-striped text-nowrap">
-                            <thead>
+                <div class="table-responsive">
+                    <table class="table table-striped text-nowrap">
+                        <thead>
                             <tr>
                                 <th></th>
                                 <th>Nombre</th>
@@ -29,54 +35,63 @@
                                 <th>Importe</th>
                                 <th>Acciones</th>
                             </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($cart as $item)
-                                    <tr>
-                                        <td>
-                                            @if (count($item->attributes) > 0)
-                                                <span>
-                                                    <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50" width="50" class="rounded"/>
-                                                </span>
-                                            @endif
-                                        </td>
-                                        <td>{{ $item->name }}</td>
-                                        <td>${{ number_format($item->price,2) }}</td>
-                                        <td width="100px">
-                                            <input type="number" id="udv{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('udv'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">                          
-                                        </td>
-                                        <td width="100px">
-                                            <input type="number" id="udvStock{{ $item->id }}" wire:change="updateMaxStock({{ $item->id }}, document.getElementById('udvStock'+{{ $item->id }}).value)"  value="{{ $item->attributes->udv_max_stock }}" class="form-control">
-                                        </td>
-                                        <td>
-                                            ${{ number_format(($item->price * $item->quantity), 2) }}
-                                        </td>
-                                        <td>
-                                            <button class="btn btn-danger" wire:click="removeItem({{ $item->id }})"><i class="fas fa-trash"></i></button>
-                                            <button class="btn btn-primary" wire:click="decreaseQuantity({{ $item->id }})"><i class="fas fa-minus"></i></button>
-                                            <button class="btn btn-primary" wire:click="increaseQuantity({{ $item->id }})"><i class="fas fa-plus"></i></button>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                        </thead>
+                        <tbody>
+                            @foreach ($cart as $item)
+                            <tr>
+                                <td>
+                                    @if (count($item->attributes) > 0)
+                                    <span>
+                                        <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50"
+                                            width="50" class="rounded" />
+                                    </span>
+                                    @endif
+                                </td>
+                                <td>{{ $item->name }}</td>
+                                <td>${{ number_format($item->price,2) }}</td>
+                                <td width="100px">
+                                    <input type="number" id="udv{{ $item->id }}"
+                                        wire:change="updateQuantity({{ $item->id }}, document.getElementById('udv'+{{ $item->id }}).value)"
+                                        class="form-control" value="{{ $item->quantity }}">
+                                </td>
+                                <td width="100px">
+                                    <input type="number" id="udvStock{{ $item->id }}"
+                                        wire:change="updateMaxStock({{ $item->id }}, document.getElementById('udvStock'+{{ $item->id }}).value)"
+                                        value="{{ $item->attributes->udv_max_stock }}" class="form-control">
+                                </td>
+                                <td>
+                                    ${{ number_format(($item->price * $item->quantity), 2) }}
+                                </td>
+                                <td>
+                                    <button class="btn btn-danger" wire:click="removeItem({{ $item->id }})"><i
+                                            class="fas fa-trash"></i></button>
+                                    <button class="btn btn-primary" wire:click="decreaseQuantity({{ $item->id }})"><i
+                                            class="fas fa-minus"></i></button>
+                                    <button class="btn btn-primary" wire:click="increaseQuantity({{ $item->id }})"><i
+                                            class="fas fa-plus"></i></button>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
                 @else
-                    <h5 class="text-center text-muted">Agregar producto a la unidad</h5>
+                <h5 class="text-center text-muted">Agregar producto a la unidad</h5>
                 @endif
 
                 <div wire:loading.inline wire:target="loadUdv">
                     <h4 class="text-danger text-center">Cargando unidad...</h4>
                 </div>
-                
+
             </div>
         </div>
 
     </div>
-   
+
     <div class="col-12 col-md-3">
         <div class="card col-12">
             <div class="card-body col-12">
+
                 <h5 class="text-center mb-4">RESUMEN DE STOCK</h5>
                 <div class="col-12">
                     <h2>TOTAL: ${{ number_format($total,2) }}</h2>
@@ -87,12 +102,14 @@
                 <div class="row justify-content-between mt-4">
                     <div class="col-12 col-lg-6">
                         @if ($total > 0)
-                            <button wire:click="clearCart()" class="btn btn-dark">Cancelar carga</button>
+                        <button wire:click="clearCart()" wire:loading.attr="disabled" class="btn btn-dark">Cancelar
+                            carga</button>
                         @endif
                     </div>
                     <div class="col-12 col-lg-6">
                         @if ($total > 0)
-                            <button onclick="loadUdv()" class="btn btn-dark">Cargar unidad</button>
+                        <button onclick="loadUdv()" wire:loading.attr="disabled" class="btn btn-dark">Cargar
+                            unidad</button>
                         @endif
                     </div>
                 </div>
@@ -101,7 +118,6 @@
     </div>
 
     <script>
-
         function foco(){
             document.getElementById("codeUdv").focus();
         }
@@ -131,5 +147,3 @@
     </script>
 
 </div>
-
-

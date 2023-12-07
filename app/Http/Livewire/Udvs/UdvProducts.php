@@ -15,7 +15,7 @@ class UdvProducts extends Component
 {
     protected $listeners = ['updateComponent' => '$refresh'];
 
-    public $udv, $total, $itemsQuantity;
+    public $udv, $total, $itemsQuantity, $search = '';
 
     public function mount($udv_id) {
         $this->udv = Udv::with('products')->where('id', $udv_id)->first();
@@ -49,6 +49,13 @@ class UdvProducts extends Component
     {
         $cart = Cart::getContent()->sortBy('name');
         $products = Product::get();
+
+        if ($this->search !== '') {
+            $cart = $cart->filter(function ($item) {
+                return stripos($item->name, $this->search) !== false;
+            });
+        }
+
         return view('livewire.udvs.udv-products', compact('cart', 'products'));
     }
 
