@@ -52,12 +52,12 @@
                                 <td width="100px">
                                     <input type="number" id="udv{{ $item->id }}"
                                         wire:change="updateQuantity({{ $item->id }}, document.getElementById('udv'+{{ $item->id }}).value)"
-                                        class="form-control" value="{{ $item->quantity }}">
+                                        class="form-control" value="{{ $item->quantity }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Presiona la tecla enter despues de modificar el valor para validar el cambio">
                                 </td>
                                 <td width="100px">
                                     <input type="number" id="udvStock{{ $item->id }}"
                                         wire:change="updateMaxStock({{ $item->id }}, document.getElementById('udvStock'+{{ $item->id }}).value)"
-                                        value="{{ $item->attributes->udv_max_stock }}" class="form-control">
+                                        value="{{ $item->attributes->udv_max_stock }}" class="form-control" data-bs-toggle="tooltip" data-bs-placement="top" title="Presiona la tecla enter despues de modificar el valor para validar el cambio">
                                 </td>
                                 <td>
                                     ${{ number_format(($item->price * $item->quantity), 2) }}
