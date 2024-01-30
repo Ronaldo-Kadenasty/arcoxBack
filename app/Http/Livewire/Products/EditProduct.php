@@ -26,6 +26,7 @@ class EditProduct extends Component
         'barcode.required' => 'La código de barras es requerido.',
         'barcode.unique' => 'La código de barras ya existe.',
         'price.required' => 'El precio es requerido.',
+        'price.numeric' => 'El precio debe ser un numero.',
         'category_id.required' => 'La categoria es requerida.',
         'image.required' => 'La imagen es requerida.',
         'image.image' => 'El archivo debe ser una imagen.',
@@ -61,7 +62,7 @@ class EditProduct extends Component
             'description' => 'required',
             'stock' => 'required',
             'barcode' => 'required|unique:products,barcode,'.$this->product->id,
-            'price' => 'required',
+            'price' => 'required|numeric',
             'category_id' => 'required',
             'profit_percentage' => 'required',
         ]);

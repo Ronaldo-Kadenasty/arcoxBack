@@ -59,7 +59,7 @@
         </div>
         <div class="col-12 col-md-3">
             <label for="price">Precio</label>
-            <input wire:model="price" type="number" class="@error('price') is-invalid @enderror form-control" placeholder="Precio de producto">
+            <input wire:model="price" type="text" class="@error('price') is-invalid @enderror form-control" placeholder="Precio de producto">
             @error('price')
                 <span class="invalid-feedback" role="alert">
                     <strong style="color:red!important">{{ $message }}</strong>
@@ -74,7 +74,7 @@
                     <strong style="color:red!important">{{ $message }}</strong>
                 </span>
             @enderror
-        </div> 
+        </div>
         <div class="col-12 col-md-3">
             <label for="image">Imagen</label>
             <input type="file" wire:model="image" class="@error('image') is-invalid @enderror form-control" accept="image/jpeg,.jpeg,image/jpg,.jpg,image/png,.png">
@@ -84,7 +84,7 @@
                 </span>
             @enderror
         </div>
-       
+
         <div class="col-12 d-flex justify-content-center mt-4">
             <button type="submit" wire:target="update, image" wire:loading.attr="disabled" class="btn btn-primary p-2 col-4">
                 <span wire:target="update" wire:loading.remove >Actualizar</span>
