@@ -37,10 +37,6 @@ class SalesReports extends Component
 
         $users = User::with(['roles'])->whereHas('roles',function($query) {
             $query->where('name','Seller');
-        })->where( function($query) {
-            if($this->user_id) {
-                $query->where('id', $this->user_id);
-            }
         })->latest('id')->paginate(15);
 
 
