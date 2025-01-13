@@ -105,6 +105,9 @@ class EditProduct extends Component
             $udv_products = UdvProduct::where('barcode',$this->product->barcode)->get();
             foreach($udv_products as $udv_product) {
                 $udv_product->price = $this->product->price;
+                $udv_product->name = $this->product->name;
+                $udv_product->slug = Str::slug($this->product->slug);
+                $udv_product->description = $this->product->description;
                 $udv_product->update();
             }
 
