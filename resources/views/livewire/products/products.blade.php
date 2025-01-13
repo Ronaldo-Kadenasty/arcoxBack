@@ -47,6 +47,7 @@
                 <th>Mermas totales</th>
                 <th>Editar</th>
                 <th>Mermas</th>
+                <th>Eliminar producto</th>
             </thead>
             <tbody>
                 @foreach ($products as $product)
@@ -56,7 +57,7 @@
                         </td>
                         <td>{{ $product->category->name }}</td>
                         <td>
-                            <b>{{ $product->type }} 
+                            <b>{{ $product->type }}
                                 @if ($product->type == 'Paquete')
                                     {{ $product->pieces_per_package }} Piezas
                                 @endif
@@ -82,14 +83,19 @@
                             @endif
                         </td>
                         <td>{{ $product->losses->sum('loss') }}</td>
-                        <td> 
+                        <td>
                             @can('Editar productos')
                             <a href="{{ route('edit-product', $product->id) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
                             @endcan
                         </td>
-                        <td> 
+                        <td>
                             @can('Agregar mermas')
                             <a href="{{ route('losses', $product->id) }}" class="btn btn-primary">Ver</a>
+                            @endcan
+                        </td>
+                        <td>
+                            @can('Eliminar productos')
+                            <button onclick="deleteProduct('{{ $product->name }}', {{ $product->id }})" class="btn btn-danger">Eliminar</button>
                             @endcan
                         </td>
                     </tr>
@@ -103,6 +109,23 @@
         document.addEventListener('livewire:load', function () {
             Livewire.emit('changeLabel', 'images/BARRAALMACEN.svg');
         });
+
+        function deleteProduct(productName, productId) {
+            console.log(productName, productId);
+
+            Swal.fire({
+                title: `¿Desea eliminar el producto: ${productName}?`,
+                html: '<span class="text-danger">El producto se eliminará del <b>almacén</b><br>y de las <b>UDVs</b>.<br>Por favor, revisa que no haya existencias antes de proceder con la eliminación.</span>',
+                showCancelButton: true,
+                confirmButtonText: 'Confirmar eliminación',
+                cancelButtonText: 'Cancelar eliminación',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    @this.deleteProduct(productId);
+                }
+            });
+        }
+
     </script>
 
 </div>
