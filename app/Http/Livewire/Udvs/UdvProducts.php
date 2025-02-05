@@ -589,11 +589,18 @@ class UdvProducts extends Component
             $this->total = Cart::getTotal();
             $this->itemsQuantity = Cart::getTotalQuantity();
             $this->dispatchBrowserEvent('success', 'Carga registrada con exito');
+
             return redirect(request()->header('Referer'));
             // $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al cargar producto en la Unidad de venta",
+                'component' => 'app\Http\Livewire\Udvs\UdvProducts.php',
+                'function' => "loadUdv",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al cargar producto en la Unidad de venta");
         }
     }
 
