@@ -21,24 +21,24 @@
     @can('Ver productos')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('products') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/ALMACEN.svg') }}" alt="">
+                <img src="{{ asset('images/ALMACEN.svg') }}" alt="almacen" loading="lazy">
             </a>
-            
+
         </div>
     @endcan
 
     @can('Venta de productos')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('sales') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/GENERARVENTA.svg') }}" alt="">
+                <img src="{{ asset('images/GENERARVENTA.svg') }}" alt="venta" loading="lazy">
             </a>
         </div>
     @endcan
-    
+
     @can('Historial de ventas')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('sales-reports') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/HISTORIALDEVENTAS.svg') }}" alt="">
+                <img src="{{ asset('images/HISTORIALDEVENTAS.svg') }}" alt="historial" loading="lazy">
             </a>
         </div>
     @endcan
@@ -46,7 +46,7 @@
     @can('Ver proveedores')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('providers') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/PROVEEDORES.svg') }}" alt="">
+                <img src="{{ asset('images/PROVEEDORES.svg') }}" alt="provedores" loading="lazy">
             </a>
         </div>
     @endcan
@@ -54,47 +54,47 @@
     @can('Ver categorias')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('categories') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/CATEGORIAS.svg') }}" alt="">
+                <img src="{{ asset('images/CATEGORIAS.svg') }}" alt="categoria" loading="lazy">
             </a>
         </div>
     @endcan
-   
+
     @can('Ver udvs')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('udvs') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/UNIDADESDEVENTA.svg') }}" alt="">
+                <img src="{{ asset('images/UNIDADESDEVENTA.svg') }}" alt="udvs" loading="lazy">
             </a>
         </div>
     @endcan
- 
+
     @can('Menu usuarios')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('menu-users') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/USUARIOS.svg') }}" alt="">
+                <img src="{{ asset('images/USUARIOS.svg') }}" alt="usuarios" loading="lazy">
             </a>
         </div>
-    @endcan 
-    
+    @endcan
+
     @can('Ver gastos')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('bills') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/GASTOS.svg') }}" alt="">
+                <img src="{{ asset('images/GASTOS.svg') }}" alt="gastos" loading="lazy">
             </a>
         </div>
-    @endcan 
+    @endcan
 
     @can('Ver promociones')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('promotions') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/PROMOCIONES.svg') }}" alt="">
+                <img src="{{ asset('images/PROMOCIONES.svg') }}" alt="promociones" loading="lazy">
             </a>
         </div>
-    @endcan 
+    @endcan
 
     @can('Editar configuracion')
         <div class="col-12 col-md-4 col-lg-3 p-4">
             <a href="{{ route('settings') }}" class="text-decoration-none circle d-flex justify-content-center align-items-center mx-auto">
-                <img src="{{ asset('images/CONFIGURACION.svg') }}" alt="">
+                <img src="{{ asset('images/CONFIGURACION.svg') }}" alt="configuracion" loading="lazy">
             </a>
         </div>
     @endcan

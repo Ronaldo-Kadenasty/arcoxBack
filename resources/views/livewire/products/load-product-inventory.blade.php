@@ -58,7 +58,7 @@
                                         <td>
                                             @if (count($item->attributes) > 0)
                                                 <span>
-                                                    <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50" width="50" class="rounded"/>
+                                                    <img src="{{ asset($item->attributes->image) }}" alt="{{ $item->name }}" height="50" width="50" class="rounded" loading="lazy"/>
                                                 </span>
                                             @endif
                                         </td>
@@ -67,9 +67,9 @@
                                             <input type="number" id="netCost{{ $item->id }}" wire:change="updatePrice({{ $item->id }}, document.getElementById('netCost'+{{ $item->id }}).value)"  value="{{ $item->price }}" class="form-control">
                                         </td>
                                         <td width="100px">
-                                            <input type="number" id="load{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, {{ $item->price }}, document.getElementById('load'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">                          
+                                            <input type="number" id="load{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, {{ $item->price }}, document.getElementById('load'+{{ $item->id }}).value)" class="form-control" value="{{ $item->quantity }}">
                                         </td>
-                                      
+
                                         <td>
                                             ${{ number_format(($item->price * $item->quantity), 2) }}
                                         </td>
@@ -90,12 +90,12 @@
                 <div wire:loading.inline wire:target="loadInventory">
                     <h4 class="text-danger text-center">Cargando unidad...</h4>
                 </div>
-                
+
             </div>
         </div>
 
     </div>
-   
+
     <div class="col-12 col-md-3">
         <div class="card col-12">
             <div class="card-body col-12">

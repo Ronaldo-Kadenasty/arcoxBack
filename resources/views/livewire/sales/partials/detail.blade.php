@@ -21,7 +21,7 @@
                                     @if (count($item->attributes) > 0)
                                         <small>
                                             <span>
-                                                <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50" width="50" class="rounded"/>
+                                                <img src="{{ asset($item->attributes->image) }}" alt="{{ $item->name }}" height="50" width="50" class="rounded" loading="lazy"/>
                                             </span>
                                         </small>
                                     @endif
@@ -29,7 +29,7 @@
                                 <td><small>{{ $item->name }}</small></td>
                                 <td><small>${{ number_format($item->price,2) }}</small></td>
                                 <td>
-                                    <input type="number" id="r{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('r'+{{ $item->id }}).value)" class="form-control mini-font-size" value="{{ $item->quantity }}">                          
+                                    <input type="number" id="r{{ $item->id }}" wire:change="updateQuantity({{ $item->id }}, document.getElementById('r'+{{ $item->id }}).value)" class="form-control mini-font-size" value="{{ $item->quantity }}">
                                 </td>
                                 <td>
                                    <small> ${{ number_format(($item->price * $item->quantity), 2) }}</small>
@@ -51,6 +51,6 @@
         <div wire:loading.inline wire:target="saveSale">
             <h4 class="text-danger text-center">Guardando venta...</h4>
         </div>
-        
+
     </div>
 </div>

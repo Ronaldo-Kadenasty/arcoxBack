@@ -19,7 +19,7 @@
                 @foreach ($categories as $category)
                     <tr>
                         <td>
-                            <img class="img-thumbnail" width="100" height="100" src="{{ asset($category->image) }}" alt="">
+                            <img class="img-thumbnail" width="100" height="100" src="{{ asset($category->image) }}" alt="{{  $category->name }}" loading="lazy">
                         </td>
                         <td>{{ $category->name }}</td>
                         <td class="text-wrap">{{ $category->description }}</td>

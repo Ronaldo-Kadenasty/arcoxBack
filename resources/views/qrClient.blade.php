@@ -24,7 +24,7 @@
     </head>
     <body>
         <div>
-            <img src="data:image/png;base64, {!! $qr !!}">
+            <img src="data:image/png;base64, {!! $qr !!}" loading="lazy">
         </div>
-    </body> 
+    </body>
 </html>

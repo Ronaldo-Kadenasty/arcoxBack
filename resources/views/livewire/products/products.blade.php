@@ -53,7 +53,7 @@
                 @foreach ($products as $product)
                     <tr>
                         <td>
-                            <img class="img-thumbnail" width="100" height="100" src="{{ asset($product->image) }}" alt="">
+                            <img class="img-thumbnail" width="100" height="100" src="{{ asset($product->image) }}" alt="{{ $product->name }}" loading="lazy">
                         </td>
                         <td>{{ $product->category->name }}</td>
                         <td>
