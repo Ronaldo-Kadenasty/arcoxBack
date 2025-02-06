@@ -1,5 +1,5 @@
-<div class="row d-flex justify-content-center align-items-top mt-4">
-    <div class="row col-12 d-flex justify-content-center mb-4">
+<div class="row d-flex justify-content-center align-items-top mt-4 px-0">
+    <div class="row col-12 d-flex justify-content-center mb-4 px-0">
         <div class="col-12 col-md-4">
             <input id="codeUdv" wire:keydown.enter.prevent="ScanCode(document.getElementById('codeUdv').value, 'code')"
                 type="text" class="form-control text-center" placeholder="Cargar producto">
@@ -16,7 +16,7 @@
             </datalist>
         </div>
     </div>
-    <div class="col-12 col-md-9">
+    <div class="col-12 col-md-9 col-lg-10 px-0">
         <div class="card col-12">
             <div class="card-body col-12">
                 <div class="col-12 my-1">
@@ -43,12 +43,12 @@
                                     @if (count($item->attributes) > 0)
                                     <span>
                                         <img src="{{ asset($item->attributes->image) }}" alt="producto" height="50"
-                                            width="50" class="rounded" />
+                                            width="50" loading="lazy" class="rounded" />
                                     </span>
                                     @endif
                                 </td>
-                                <td>{{ $item->name }}</td>
-                                <td>${{ number_format($item->price,2) }}</td>
+                                <td><small>{{ $item->name }}</small></td>
+                                <td><small>${{ number_format($item->price,2) }}</small></td>
                                 <td width="100px">
                                     <input type="number" id="udv{{ $item->id }}"
                                         wire:change="updateQuantity({{ $item->id }}, document.getElementById('udv'+{{ $item->id }}).value)"
@@ -60,7 +60,7 @@
                                         value="{{ $item->attributes->udv_max_stock }}" class="form-control" data-bs-toggle="tooltip" data-bs-placement="top" title="Presiona la tecla enter despues de modificar el valor para validar el cambio">
                                 </td>
                                 <td>
-                                    ${{ number_format(($item->price * $item->quantity), 2) }}
+                                   <small> ${{ number_format(($item->price * $item->quantity), 2) }}</small>
                                 </td>
                                 <td>
                                     <button class="btn btn-danger" wire:click="removeItem({{ $item->id }})"><i
@@ -88,28 +88,28 @@
 
     </div>
 
-    <div class="col-12 col-md-3">
+    <div class="col-12 col-md-3 col-lg-2">
         <div class="card col-12">
             <div class="card-body col-12">
 
-                <h5 class="text-center mb-4">RESUMEN DE STOCK</h5>
+                <h6 class="text-center mb-4">RESUMEN DE STOCK</h6>
                 <div class="col-12">
-                    <h2>TOTAL: ${{ number_format($total,2) }}</h2>
+                    <h6><b>TOTAL:</b> ${{ number_format($total,2) }}</h6>
                 </div>
                 <div class="col-12">
-                    <h4>Articulos: {{ $itemsQuantity }}</h4>
+                    <h6><b>Articulos:</b> {{ $itemsQuantity }}</h6>
                 </div>
                 <div class="row justify-content-between mt-4">
                     <div class="col-12 col-lg-6">
                         @if ($total > 0)
-                        <button wire:click="clearCart()" wire:loading.attr="disabled" class="btn btn-dark">Cancelar
-                            carga</button>
+                        <button wire:click="clearCart()" wire:loading.attr="disabled" class="btn btn-dark"><small>Cancelar
+                            carga</small></button>
                         @endif
                     </div>
                     <div class="col-12 col-lg-6">
                         @if ($total > 0)
-                        <button onclick="loadUdv()" wire:loading.attr="disabled" class="btn btn-dark">Cargar
-                            unidad</button>
+                        <button onclick="loadUdv()" wire:loading.attr="disabled" class="btn btn-dark"><small>Cargar
+                            unidad</small></button>
                         @endif
                     </div>
                 </div>

@@ -36,7 +36,7 @@
             @endif
 
             <!-- Page Content -->
-            <main class="container col-12 my-4">
+            <main class="container col-12 my-4 p-0">
                 {{ $slot }}
             </main>
         </div>
