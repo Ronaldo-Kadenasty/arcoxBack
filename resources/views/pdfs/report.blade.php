@@ -54,14 +54,22 @@
                         <span style="font-size: 16px;"><strong>Fecha de consulta: {{ $today }}</strong></span>
                     @endif
 
+                    @if($seller_name)
+                        <span style="font-size: 16px;"><strong>Vendedor: {{ $seller_name }}</strong></span><br>
+                    @endif
                 </td>
             </tr>
             <tr>
                 <td width="100%">
+                    @php
+                        $paidSales = $sales->where('status', 'paid');
+                        $totalSalesAmount = $paidSales->sum('total');
+                        $totalExpensesAmount = $bills->sum('total_expenses');
+                    @endphp
                     <span style="font-size: 16px;">
-                        <b>Ventas totales:</b>  ${{ number_format($sales->sum('total'),2) }} <br> 
-                        <b>Gastos totales:</b> ${{ number_format($bills->sum('total_expenses'),2) }} <br>
-                        <b>Total:</b> ${{ number_format(($sales->sum('total') - $bills->sum('total_expenses')),2) }}
+                        <b>Ventas totales (Pagadas):</b>  ${{ number_format($totalSalesAmount, 2) }} <br> 
+                        <b>Gastos totales:</b> ${{ number_format($totalExpensesAmount, 2) }} <br>
+                        <b>Total:</b> ${{ number_format(($totalSalesAmount - $totalExpensesAmount), 2) }}
                     </span>
                 </td>
             </tr>
@@ -72,34 +80,49 @@
         <table cellpadding="0" cellspacing="0" width="100%">
             <thead>
                 <tr>
-                    <th width="15%">FOLIO</th>
+                    <th width="10%">FOLIO</th>
+                    <th width="15%">ESTADO</th>
                     <th width="15%">IMPORTE</th>
-                    <th width="15%">ARTICULOS</th>
+                    <th width="10%">ARTS</th>
                     <th>VENDEDOR</th>
                     <th>FECHA</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($sales as $sale)
+                    @php
+                        $rowStyle = $sale->status == 'cancelled' ? 'background-color: #f8d7da !important;' : ($sale->status == 'pending' ? 'background-color: #e2e3e5 !important;' : '');
+                    @endphp
                     <tr>
-                        <td align="center">{{ $sale->id }}</td>
-                        <td align="center">${{ number_format($sale->total, 2) }}</td>
-                        <td align="center">{{ $sale->items }}</td>
-                        <td align="center">{{ $sale->seller->name }}</td>
-                        <td align="center">{{ Carbon\Carbon::parse($sale->created_at)->format('d-M-Y') }}</td>
+                        <td align="center" style="{{ $rowStyle }}">{{ $sale->id }}</td>
+                        <td align="center" style="{{ $rowStyle }}">
+                            @if($sale->status == 'paid')
+                                PAGADO
+                            @elseif($sale->status == 'pending')
+                                PENDIENTE
+                            @elseif($sale->status == 'cancelled')
+                                CANCELADO
+                            @else
+                                {{ strtoupper($sale->status) }}
+                            @endif
+                        </td>
+                        <td align="center" style="{{ $rowStyle }}">${{ number_format($sale->total, 2) }}</td>
+                        <td align="center" style="{{ $rowStyle }}">{{ $sale->items }}</td>
+                        <td align="center" style="{{ $rowStyle }}">{{ $sale->seller->name }}</td>
+                        <td align="center" style="{{ $rowStyle }}">{{ Carbon\Carbon::parse($sale->created_at)->format('d-M-Y') }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr>
-                    <td style="text-align: center;">
-                        <span><b>TOTALES</b></span>
-                    </td>
-                    <td colspan="1" style="text-align: center;">
-                        <span><strong>${{ number_format($sales->sum('total'),2) }}</strong></span>
+                    <td style="text-align: center;" colspan="2">
+                        <span><b>TOTALES (Solo Pagadas)</b></span>
                     </td>
                     <td style="text-align: center;">
-                        <span><strong>{{ $sales->sum('items') }}</strong></span>
+                        <span><strong>${{ number_format($paidSales->sum('total'), 2) }}</strong></span>
+                    </td>
+                    <td style="text-align: center;">
+                        <span><strong>{{ $paidSales->sum('items') }}</strong></span>
                     </td>
                     <td colspan="2"></td>
                 </tr>

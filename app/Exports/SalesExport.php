@@ -41,7 +41,8 @@ class SalesExport implements FromCollection, WithHeadings, WithCustomStartCell, 
 
         $data =  Sale::join('users as u', 'u.id', 'sales.seller_id')
         ->select('sales.id', 'sales.total', 'sales.items', 'u.name', 'sales.created_at')
-        ->where('sales.status', 'paid')->whereBetween('sales.created_at', [$from, $to])->get();
+        ->where('sales.status', 'paid')->whereBetween('sales.created_at', [$from, $to])
+        ->orderBy('sales.created_at', 'asc')->get();
     
         return $data;
     }

@@ -61,6 +61,8 @@ class ApiSaleController extends BaseController
                 'client_id' => $request->client_id,
                 'seller_id' => $request->seller_id,
                 'udv_id' => $request->udv_id,
+                'date' => \Carbon\Carbon::parse($request->date)->format('Y-m-d H:i:s'),
+                'status' => $request->status, // paid, pending, cancelled
             ]);
 
             if($sale) {

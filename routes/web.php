@@ -124,6 +124,12 @@ Route::middleware([
     Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel')->middleware('can:Exportar reporte de ventas');
     Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel')->middleware('can:Exportar reporte de ventas');
 
+    /** GENERACION DE TICKET DE REPORTES DE VENTAS EN PDF */
+    Route::get('ticket-sales-report-pdf/{reportType}/{from?}/{to?}', [ExportController::class, 'exportTicketPDF'])->name('ticket-sales-report-pdf')->middleware('can:Exportar reporte de ventas');
+
+    /** GENERACION DE REPORTE DE VISITAS DE TIENDAS EN PDF */
+    Route::get('visits-report-pdf/{reportType}/{from?}', [ExportController::class, 'exportVisitsPDF'])->name('visits-report-pdf')->middleware('can:Exportar reporte de ventas');
+
     Route::get('sales/print', [PrinterController::class, 'print'])->name('sales.print');
 });
 

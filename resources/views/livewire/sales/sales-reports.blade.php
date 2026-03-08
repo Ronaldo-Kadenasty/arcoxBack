@@ -14,16 +14,19 @@
             <select wire:model="reportType" class="form-control">
                 <option value="0" selected>Venta por día</option>
                 <option value="1">Ventas por fechas</option>
+                <option value="2">Visitas de tiendas</option>
             </select>
         </div>
         <div class="col-auto">
-            <label for="from">Fecha inicial</label>
+            <label for="from">{{ $reportType == '2' || $reportType == '0' ? 'Fecha' : 'Fecha inicial' }}</label>
             <input wire:model="from" type="date" class="form-control" placeholder="Fecha Inicial">
         </div>
+        @if($reportType == '1')
         <div class="col-auto">
             <label for="to">Fecha final</label>
             <input wire:model="to" type="date" class="form-control" placeholder="Fecha final">
         </div>
+        @endif
 
         <div class="col-auto d-flex align-items-end">
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
@@ -31,18 +34,20 @@
         @can('Exportar reporte de ventas')
             @if($reportType == '1' && $from && $to)
                 <div class="col-auto d-flex align-items-end">
-                    <a href="{{ route('sales-report-by-date-pdf', [$reportType, $from, $to]) }}" target="_blank" class="btn btn-success">Exportar PDF</a>
+                    <a href="{{ route('sales-report-by-date-pdf', ['reportType' => $reportType, 'from' => $from, 'to' => $to, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-success">Reporte completo</a>
+                    &nbsp;
+                    <a href="{{ route('ticket-sales-report-pdf', ['reportType' => $reportType, 'from' => $from, 'to' => $to, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-secondary"><i class="fas fa-receipt"></i> Ticket Detalles</a>
                 </div>
-                {{-- <div class="col-auto d-flex align-items-end">
-                    <a href="{{ route('sales-report-by-date-excel', [$reportType, $from, $to]) }}" target="_blank" class="btn btn-success">Exportar EXCEL</a>
-                </div> --}}
-            @else
+            @elseif($reportType == '0' && $from)
                 <div class="col-auto d-flex align-items-end">
-                    <a href="{{ route('daily-sales-report-pdf', $reportType) }}" target="_blank" class="btn btn-primary">EXPORTAR PDF <i class="fas fa-file-export"></i></a>
+                    <a href="{{ route('daily-sales-report-pdf', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $from]) }}" target="_blank" class="btn btn-primary"><i class="fas fa-file-export"></i> Reporte completo</a>
+                    &nbsp;
+                    <a href="{{ route('ticket-sales-report-pdf', ['reportType' => $reportType, 'from' => $from, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-secondary"><i class="fas fa-receipt"></i> Ticket Detalles</a>
                 </div>
-                {{-- <div class="col-auto d-flex align-items-end">
-                    <a href="{{ route('daily-sales-report-excel', $reportType) }}" target="_blank" class="btn btn-primary">EXCEL <i class="fas fa-file-export"></i></a>
-                </div> --}}
+            @elseif($reportType == '2' && $from)
+                <div class="col-auto d-flex align-items-end">
+                    <a href="{{ route('visits-report-pdf', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $from]) }}" target="_blank" class="btn btn-info text-white"><i class="fas fa-map-marked-alt"></i> Exportar Visitas</a>
+                </div>
             @endif
         @endcan
 
@@ -54,6 +59,40 @@
             <b>Total:</b> ${{ number_format($total_sales - $total_expenses,2) }}
         </h6>
     </div>
+    @if($reportType == '2')
+    <div class="table-responsive mt-3">
+        <h6 class="text-start">Visitas de tiendas del {{ $from ? \Carbon\Carbon::parse($from)->format('d/m/Y') : \Carbon\Carbon::now()->format('d/m/Y') }}</h6>
+        <table class="table table-striped text-nowrap">
+            <thead>
+                <th>Cliente / Negocio</th>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Dirección</th>
+                <th>Teléfono</th>
+            </thead>
+            <tbody>
+                @if ($visits && count($visits) <= 0)
+                    <tr>
+                        <td colspan="5">No se encontraron visitas en la fecha seleccionada</td>
+                    </tr>
+                @elseif($visits)
+                    @foreach ($visits as $visit)
+                        <tr>
+                            <td>{{ $visit->business ?? 'N/A' }}</td>
+                            <td>{{ $visit->name }}</td>
+                            <td>{{ $visit->email }}</td>
+                            <td>{{ $visit->address }}</td>
+                            <td>{{ $visit->phone }}</td>
+                        </tr>
+                    @endforeach
+                @endif
+            </tbody>
+        </table>
+        @if($visits)
+            {{ $visits->links() }}
+        @endif
+    </div>
+    @else
     <div class="table-responsive">
         <h6 class="text-start">Ventas
             @if ($from && $to && $reportType == '1')
@@ -64,27 +103,38 @@
         </h6>
         <table class="table table-striped text-nowrap">
             <thead>
-                <th>Folio</th>
+                <th><small>Folio</small></th>
+                <th>Estado</th>
                 <th>Cliente</th>
-                <th>Total antes de descuentos</th>
-                <th>Descuento producto regalado</th>
-                <th>Descuento por compra</th>
-                <th>Descuento por productos UDV</th>
+                <th>Venta (Detalles)</th>
+                <th>Total antes desc.</th>
+                <th>Descuentos aplicados</th>
                 <th>Total</th>
-                <th>Articulos totales</th>
-                <th>Articulos regalados</th>
                 <th>Fecha</th>
-                <th>Detalles</th>
             </thead>
             <tbody>
-                @if (count($sales) <= 0)
+                @if ($sales && count($sales) <= 0)
                     <tr>
-                        <td colspan="10">No se encontraron ventas en el rango de fechas seleccionado</td>
+                        <td colspan="7">No se encontraron ventas en el rango de fechas seleccionado</td>
                     </tr>
-                @else
+                @elseif($sales)
                     @foreach ($sales as $sale)
-                        <tr>
-                            <td>{{ $sale->id }}</td>
+                        @php
+                            $rowStyle = $sale->status == 'cancelled' ? 'background-color: #f8d7da !important;' : ($sale->status == 'pending' ? 'background-color: #e2e3e5 !important;' : '');
+                        @endphp
+                        <tr style="{{ $rowStyle }}">
+                            <td><small>{{ $sale->id }}</small></td>
+                            <td>
+                                @if($sale->status == 'paid')
+                                    <span class="badge bg-success">Pagado</span>
+                                @elseif($sale->status == 'pending')
+                                    <span class="badge bg-secondary text-dark">Pendiente</span>
+                                @elseif($sale->status == 'cancelled')
+                                    <span class="badge bg-danger">Cancelado</span>
+                                @else
+                                    <span class="badge bg-info">{{ ucfirst($sale->status) }}</span>
+                                @endif
+                            </td>
                             <td>
                                 @if ($sale->client)
                                     {{ $sale->client->name }}
@@ -92,24 +142,36 @@
                                     Anonimo
                                 @endif
                             </td>
-                            <td>${{ number_format($sale->total_before_discounts, 2) }}</td>
-                            <td>${{ number_format($sale->discount_for_gift_products, 2) }}</td>
-                            <td>${{ number_format($sale->discount_for_purchase_quantity, 2) }}</td>
-                            <td>${{ number_format($sale->discount_for_products, 2) }}</td>
-                            <td>${{ number_format($sale->total, 2) }}</td>
-                            <td>{{ $sale->items }}</td>
-                            <td>{{ $sale->gift_products }}</td>
-                            <td>{{ $sale->created_at }}</td>
-                            <td>
-                                <button wire:click.prevent="viewDetails({{ $sale }})" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#saleDetail"><i class="fas fa-info-circle"></i></button>
+                            <td style="white-space: nowrap; min-width: 300px;">
+                                <div style="font-size: 0.85em; margin-bottom: 5px;">
+                                    <strong>Artículos totales:</strong> {{ $sale->items }} | 
+                                    <strong>Artículos regalados:</strong> {{ $sale->gift_products }}
+                                </div>
+                                <ul class="list-unstyled mb-0" style="font-size: 0.85em;">
+                                @foreach($sale->details as $detail)
+                                    <li><b>{{ $detail->quantity }}x</b> {{ $detail->product->name ?? 'Producto no encontrado' }} (P.U: ${{ number_format($detail->price, 2) }} @if($detail->discount > 0) | Desc: ${{ number_format($detail->discount, 2) }} @endif)</li>
+                                @endforeach
+                                </ul>
                             </td>
+                            <td>${{ number_format($sale->total_before_discounts, 2) }}</td>
+                            <td style="font-size: 0.85em;">
+                                <ul class="list-unstyled mb-0">
+                                    <li><b>Regalado:</b> ${{ number_format($sale->discount_for_gift_products, 2) }}</li>
+                                    <li><b>Por compra:</b> ${{ number_format($sale->discount_for_purchase_quantity, 2) }}</li>
+                                    <li><b>Por prod. UDV:</b> ${{ number_format($sale->discount_for_products, 2) }}</li>
+                                </ul>
+                            </td>
+                            <td>${{ number_format($sale->total, 2) }}</td>
+                            <td>{{ \Carbon\Carbon::parse($sale->created_at)->format('d/m/Y H:i') }}</td>
                         </tr>
                     @endforeach
                 @endif
 
             </tbody>
         </table>
-        {{ $sales->links() }}
+        @if($sales)
+            {{ $sales->links() }}
+        @endif
     </div>
     <br>
     <div class="table-responsive">
@@ -129,11 +191,11 @@
                 <th>Detalles</th>
             </thead>
             <tbody>
-                @if (count($bills) <= 0)
+                @if ($bills && count($bills) <= 0)
                     <tr>
                         <td colspan="5">No se encontraron gastos en el rango de fechas seleccionado</td>
                     </tr>
-                @else
+                @elseif($bills)
                     @foreach ($bills as $bill)
                         <tr>
                             <td>{{ $bill->id }}</td>
@@ -155,52 +217,11 @@
 
             </tbody>
         </table>
-        {{ $bills->links() }}
+        @if($bills)
+            {{ $bills->links() }}
+        @endif
     </div>
-
-    <!-- Modal Detalles de producto -->
-    <div class="modal fade" id="saleDetail" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true" wire:ignore.self>
-        <div class="modal-dialog modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-            <h5 class="modal-title" id="staticBackdropLabel">Productos de la venta</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="d-flex justify-content-center">
-                    <div class="spinner-border text-info" wire:loading wire:target="viewDetails"></div>
-                </div>
-                <table class="table table-striped text-nowrap" wire:loading.remove wire:target="viewDetails">
-                    <thead>
-                        <th>Código</th>
-                        <th>Producto</th>
-                        <th>Precio</th>
-                        <th>Articulos</th>
-                        <th>Descuento</th>
-                        <th>Total</th>
-                    </thead>
-                    <tbody>
-                        @if($saleDetails)
-                            @foreach ($saleDetails as $detail)
-                                <tr>
-                                    <td>{{ $detail->product_id }}</td>
-                                    <td>{{ $detail->product->name }}</td>
-                                    <td>${{ number_format($detail->price, 2) }}</td>
-                                    <td>{{ $detail->quantity }}</td>
-                                    <td>${{ number_format($detail->discount, 2) }}</td>
-                                    <td>${{ number_format($detail->price * $detail->quantity, 2) }}</td>
-                                </tr>
-                            @endforeach
-                        @endif
-                    </tbody>
-                </table>
-            </div>
-            <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
-        </div>
-    </div>
+    @endif
 
      <!-- Modal Detalles de gastos en reportes -->
     <div class="modal fade" id="expenseDetailReport" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true" wire:ignore.self>
