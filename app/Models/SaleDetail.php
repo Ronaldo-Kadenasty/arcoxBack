@@ -25,16 +25,18 @@ class SaleDetail extends Model
     }
 
     protected function price(): Attribute {
-        if(Auth::user()->hasrole('Fake Admin')) {
+        if(Auth::check() && Auth::user()->hasrole('Fake Admin')) {
             $settings = Setting::where('slug','descuento-sat')->first();
 
-            return Attribute::make(
-                get: fn ($value) => $value - (((float)$settings->value * $value) / 100),
-            );
-        } else {
-            return Attribute::make(
-                get: fn ($value) => $value,
-            );
+            if ($settings) {
+                return Attribute::make(
+                    get: fn ($value) => $value - (((float)$settings->value * $value) / 100),
+                );
+            }
         }
+
+        return Attribute::make(
+            get: fn ($value) => $value,
+        );
     }
 }

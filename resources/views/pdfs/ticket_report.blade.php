@@ -121,7 +121,10 @@
                     <div style="margin-top: 4px; border-bottom: 1px dotted #ccc; margin-bottom: 4px;"></div>
                     
                     @foreach($sale->details as $detail)
-                        <div class="item-row">
+                        @php
+                            $itemHighlight = $detail->discount > 0 ? 'background-color: cornflowerblue; color: #ffffff; padding: 3px; border-radius: 2px;' : '';
+                        @endphp
+                        <div class="item-row" style="{{ $itemHighlight }}">
                             <span class="item-name">{{ $detail->product->name ?? 'Producto Desconocido' }}</span>
                             <div class="item-details">
                                 <span class="qty">{{ $detail->quantity }}x</span>
@@ -129,7 +132,7 @@
                                 <span class="total">${{ number_format($detail->price * $detail->quantity, 2) }}</span>
                             </div>
                             @if($detail->discount > 0)
-                            <div class="item-details" style="font-size: 0.9em; color: #555;">
+                            <div class="item-details" style="font-size: 0.9em; color: {{ $detail->discount > 0 ? '#ffffff' : '#555' }};">
                                 <span class="qty"></span>
                                 <span class="price">Desc. Aplic:</span>
                                 <span class="total">-${{ number_format($detail->discount, 2) }}</span>

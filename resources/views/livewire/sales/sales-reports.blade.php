@@ -149,7 +149,14 @@
                                 </div>
                                 <ul class="list-unstyled mb-0" style="font-size: 0.85em;">
                                 @foreach($sale->details as $detail)
-                                    <li><b>{{ $detail->quantity }}x</b> {{ $detail->product->name ?? 'Producto no encontrado' }} (P.U: ${{ number_format($detail->price, 2) }} @if($detail->discount > 0) | Desc: ${{ number_format($detail->discount, 2) }} @endif)</li>
+                                    @php
+                                        $highlightStyle = $detail->discount > 0 ? 'background-color: cornflowerblue; color: #ffffff; padding: 2px 5px; border-radius: 3px;' : '';
+                                    @endphp
+                                    <li style="margin-bottom: 2px;">
+                                        <span style="{{ $highlightStyle }}">
+                                            <b>{{ $detail->quantity }}x</b> {{ $detail->product->name ?? 'Producto no encontrado' }} (P.U: ${{ number_format($detail->price, 2) }} @if($detail->discount > 0) | Desc: ${{ number_format($detail->discount, 2) }} @endif)
+                                        </span>
+                                    </li>
                                 @endforeach
                                 </ul>
                             </td>
