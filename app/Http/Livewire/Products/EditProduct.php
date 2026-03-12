@@ -77,7 +77,7 @@ class EditProduct extends Component
             $this->product->profit_percentage = $this->profit_percentage;
             $this->product->category_id = $this->category_id;
 
-            if($this->image != $this->product->image) {
+            if(!is_string($this->image)) {
                 if(isset($this->image)) {
                     $this->validate([
                         'image' => 'image|mimes:jpeg,png,jpg|max:500',
@@ -90,8 +90,9 @@ class EditProduct extends Component
                     $this->image->storeAs('images_products/', $filename);
 
                     if($this->tempImg != null) {
-                        if(file_exists($this->tempImg)) {
-                            unlink($this->tempImg);
+                        $oldPath = public_path($this->tempImg);
+                        if(file_exists($oldPath)) {
+                            unlink($oldPath);
                         }
                     }
 
