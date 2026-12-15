@@ -50,7 +50,7 @@
                 @endif
             </div>
             <div class="col-12 col-lg-6">
-                @if ($efectivo >= $total && $total > 0)
+                @if ($efectivo >= ($total - $total_discount) && $total > 0)
                     <button onclick="saveSale()" class="btn btn-dark"><small>Guardar compra</small></button>
                 @endif
             </div>

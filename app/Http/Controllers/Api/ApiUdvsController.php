@@ -90,6 +90,10 @@ class ApiUdvsController extends BaseController
         ]);
 
         $udv = Udv::where('id',$id)->first();
+        if (is_null($udv)) {
+            return $this->sendError('Udv not found.');
+        }
+
         $products = $request->products;
    
         if($validator->fails()){
@@ -101,10 +105,20 @@ class ApiUdvsController extends BaseController
         try {
 
             foreach($products as $item) {
-                $udvProduct = UdvProduct::where('id',$item['id'])->where('udv_id', $udv->id)->first();
-                $udvProduct->stock = $item['stock'];                             
-                $udvProduct->total_pieces = $item['total_pieces'];                
-                $udvProduct->update();               
+                if (!isset($item['id'])) {
+                    continue;
+                }
+                $udvProduct = UdvProduct::where('id', $item['id'])->where('udv_id', $udv->id)->first();
+                if (!$udvProduct) {
+                    continue;
+                }
+                if (isset($item['stock'])) {
+                    $udvProduct->stock = $item['stock'];
+                }
+                if (isset($item['total_pieces'])) {
+                    $udvProduct->total_pieces = $item['total_pieces'];
+                }
+                $udvProduct->update();
             } 
             DB::commit();
         } catch (Throwable $th) {

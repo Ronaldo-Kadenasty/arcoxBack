@@ -13,6 +13,9 @@ class EditUdv extends Component
     
     public function mount($udv_id) { 
         $this->udv = Udv::where('id', $udv_id)->first();
+        if (!$this->udv) {
+            abort(404);
+        }
         $this->travel_route = $this->udv->travel_route;
         $this->car_registration_number = $this->udv->car_registration_number;
         $this->seller_id = $this->udv->seller_id;

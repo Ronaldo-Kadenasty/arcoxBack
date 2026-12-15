@@ -15,6 +15,12 @@ class Udvs extends Component
 
     public $car_registration_number, $seller_id;
 
+    public function updated($propertyName) {
+        if (in_array($propertyName, ['seller_id', 'car_registration_number'])) {
+            $this->resetPage();
+        }
+    }
+
     public function render()
     {
         $udvs = Udv::with('seller')->where( function($query) {
@@ -23,7 +29,7 @@ class Udvs extends Component
             }
         })->where( function($query) {
             if($this->car_registration_number) {
-                $query->where('car_registration_number', $this->car_registration_number);
+                $query->where('car_registration_number', 'LIKE', '%' . $this->car_registration_number . '%');
             }
         })->latest('id')->paginate(15);
         $users = User::with(['roles'])->whereHas('roles',function($query) {
@@ -34,5 +40,6 @@ class Udvs extends Component
 
     public function resetFilters() {
         $this->reset('seller_id', 'car_registration_number');
+        $this->resetPage();
     }
 }

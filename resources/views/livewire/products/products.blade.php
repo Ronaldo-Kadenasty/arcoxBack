@@ -95,7 +95,7 @@
                         </td>
                         <td>
                             @can('Eliminar productos')
-                            <button onclick="deleteProduct('{{ $product->name }}', {{ $product->id }})" class="btn btn-danger">Eliminar</button>
+                            <button onclick="deleteProduct({{ \Illuminate\Support\Js::from($product->name) }}, {{ $product->id }})" class="btn btn-danger">Eliminar</button>
                             @endcan
                         </td>
                     </tr>

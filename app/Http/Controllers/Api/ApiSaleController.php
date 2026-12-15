@@ -48,31 +48,35 @@ class ApiSaleController extends BaseController
         try {
             $sale = Sale::create([
                 'sale_code' => $request->sale_code,
-                'total_before_discounts' => $request->total_before_discounts,
-                'total' => $request->total,
-                'items' => $request->items,
-                'cash' => $request->cash,
-                'change' => $request->change,
-                'give_away' => $request->give_away,
-                'discount_for_gift_products' => $request->discount_for_gift_products,
-                'discount_for_purchase_quantity' => $request->discount_for_purchase_quantity,
-                'discount_for_products' => $request->discount_for_products,
-                'gift_products' => $request->gift_products,
-                'client_id' => $request->client_id,
+                'total_before_discounts' => $request->total_before_discounts ?? $request->total ?? 0,
+                'total' => $request->total ?? 0,
+                'items' => $request->items ?? 0,
+                'cash' => $request->cash ?? 0,
+                'change' => $request->change ?? 0,
+                'give_away' => (bool) ($request->give_away ?? false),
+                'discount_for_gift_products' => $request->discount_for_gift_products ?? 0,
+                'discount_for_purchase_quantity' => $request->discount_for_purchase_quantity ?? 0,
+                'discount_for_products' => $request->discount_for_products ?? 0,
+                'gift_products' => $request->gift_products ?? 0,
+                'client_id' => $request->client_id ?: null,
                 'seller_id' => $request->seller_id,
                 'udv_id' => $request->udv_id,
-                'date' => \Carbon\Carbon::parse($request->date)->format('Y-m-d H:i:s'),
-                'status' => $request->status, // paid, pending, cancelled
+                'date' => $request->date ? \Carbon\Carbon::parse($request->date)->format('Y-m-d H:i:s') : now()->format('Y-m-d H:i:s'),
+                'status' => $request->status ?? 'paid', // paid, pending, cancelled
             ]);
 
             if($sale) {
                 foreach($products as $item) {
+                    $productId = $item['product_id'] ?? $item['id'] ?? null;
+                    if (!$productId) {
+                        continue;
+                    }
                     SaleDetail::create([
-                        'price' => $item['price'],
-                        'quantity' => $item['quantity'],
-                        'product_id' => $item['product_id'],
+                        'price' => $item['price'] ?? 0,
+                        'quantity' => $item['quantity'] ?? 1,
+                        'product_id' => $productId,
                         'sale_id' => $sale->id,
-                        'discount' => $item['discount']
+                        'discount' => $item['discount'] ?? 0,
                     ]);
                 }
             }

@@ -27,11 +27,13 @@ class Sales extends Component
 
     public $search, $phone, $client;
     public $discount_for_gift_products, $give_away, $gift_products, $total, $itemsQuantity, $efectivo, $change, $name, $discount_for_purchase_quantity, $max_discount_percent, $total_discount;
+    public $appliedPromotions = [];
     
     protected $paginationTheme = 'bootstrap';
 
     public function mount() {
-        $this->max_discount_percent = Promotion::where('code', 'DxC')->first()->discount_percentage;
+        $dxc = Promotion::where('code', 'DxC')->first();
+        $this->max_discount_percent = $dxc ? (float) $dxc->discount_percentage : 0;
         $this->clearCart();
         $this->efectivo = 0;
         $this->change = 0;    
@@ -41,26 +43,67 @@ class Sales extends Component
         $this->total_discount = 0;
         $this->give_away = false;
         $this->gift_products = 0;
+        $this->appliedPromotions = [];
         $this->itemsQuantity = 0;  
         $this->client = null;  
         $this->phone = null;  
         $this->name = null;
     }
 
+    protected function recalculateTotals() {
+        $cartTotal = (float) Cart::getTotal();
+        $this->itemsQuantity = Cart::getTotalQuantity();
+
+        if ($this->itemsQuantity <= 0 || $cartTotal <= 0) {
+            $this->discount_for_gift_products = 0;
+            $this->give_away = false;
+            $this->gift_products = 0;
+            $this->appliedPromotions = [];
+            $this->total = 0;
+            $this->total_discount = 0;
+            $this->change = 0;
+            return;
+        }
+
+        if ($this->discount_for_gift_products > $cartTotal) {
+            $this->discount_for_gift_products = 0;
+            $this->give_away = false;
+            $this->gift_products = 0;
+            $this->appliedPromotions = [];
+        }
+
+        $this->total = max(0, round($cartTotal - (float) $this->discount_for_gift_products, 2));
+
+        $pct = is_numeric($this->discount_for_purchase_quantity) ? (float) $this->discount_for_purchase_quantity : 0;
+        if ($pct < 0) {
+            $pct = 0;
+            $this->discount_for_purchase_quantity = 0;
+        }
+        $this->total_discount = ($pct > 0 && $pct <= $this->max_discount_percent)
+            ? round(($this->total * $pct) / 100, 2)
+            : 0;
+
+        $payable = max(0, round($this->total - $this->total_discount, 2));
+        $cash = is_numeric($this->efectivo) ? (float) $this->efectivo : 0;
+        $this->change = $cash > 0 ? round($cash - $payable, 2) : 0;
+    }
+
     public function getClient() { // Buscar cliente en el sistema
         try {
+            $phone = trim((string) $this->phone);
+            if ($phone === '') {
+                $this->client = null;
+                $this->name = null;
+                $this->dispatchBrowserEvent('warning', 'Ingresa un teléfono para buscar al cliente');
+                return;
+            }
+
             $this->client = User::with(['roles'])->whereHas('roles',function($query) {
                 $query->where('name','Client');
-            })->where( function($query) {
-                if($this->phone) {
-                    $query->where('phone', $this->phone);
-                }
-            })->first();
-
-        
+            })->where('phone', $phone)->first();
 
             if($this->client == null) {
-                $this->reset('name', 'phone');
+                $this->reset('name', 'phone', 'client');
                 $this->dispatchBrowserEvent('warning', 'Cliente no encontrado');
             } else {
                 $this->name = $this->client->name;
@@ -89,8 +132,8 @@ class Sales extends Component
 
     public function ACash($value) { // Obtener el cambio
         try {
-            $this->efectivo = $value;
-            $this->change = $this->efectivo - ($this->total - $this->total_discount);
+            $this->efectivo = is_numeric($value) ? max(0, (float) $value) : 0;
+            $this->recalculateTotals();
         } catch(Throwable $th) {
             $this->dispatchBrowserEvent('error', 'Error al calcular el cambio vuelva a intentarlo');
         }
@@ -99,10 +142,26 @@ class Sales extends Component
 
     public function disocuntForPurchaseQuantity($value) { // Descuento por cantidad de compra
         try {
-            $this->total_discount =  ($this->total * $value) / 100;
+            $pct = is_numeric($value) ? (float) $value : 0;
+            if ($pct < 0) {
+                $this->discount_for_purchase_quantity = 0;
+                $this->total_discount = 0;
+                $this->dispatchBrowserEvent('warning', 'El porcentaje de descuento no puede ser negativo');
+                $this->recalculateTotals();
+                return;
+            }
+            if ($pct > $this->max_discount_percent) {
+                $this->discount_for_purchase_quantity = $this->max_discount_percent;
+                $this->dispatchBrowserEvent('warning', 'El porcentaje máximo de descuento por venta es: ' . $this->max_discount_percent . '%');
+            } else {
+                $this->discount_for_purchase_quantity = $pct;
+            }
             $this->efectivo = 0;
+            $this->change = 0;
+            $this->recalculateTotals();
         } catch(Throwable $th) {
             $this->efectivo = 0;
+            $this->change = 0;
             $this->total_discount = 0;
         }
     }
@@ -112,14 +171,14 @@ class Sales extends Component
         $this->efectivo = 0;
     }
 
-    protected $listener = [
+    protected $listeners = [
         'scan-code' => 'ScanCode',
         'removeItem',
         'clearCart',
         'saveSale',
     ];
 
-    public function ScanCode($code, $type, $cant = 1) { // Escanear producto
+    public function ScanCode($code, $type = 'code', $cant = 1) { // Escanear producto
         $this->dispatchBrowserEvent('resetBarcodeInput');
          
         $product = null;
@@ -129,9 +188,7 @@ class Sales extends Component
             $product = Product::where('name', $code)->first();
         }
 
-        if($cant == null || empty($cant)) {
-            $cant = 1;
-        }
+        $cant = max(1, (int) ($cant ?: 1));
        
         if($product == null || empty($product)) {
             $this->dispatchBrowserEvent('warning', 'El producto no esta registrado');
@@ -139,16 +196,16 @@ class Sales extends Component
            
             if($this->InCart($product->id)) {
            
-                $this->increaseQuantity($product->id);
+                $this->increaseQuantity($product->id, $cant);
                 return;
             }
 
-            if($product->type == 'Paquete' && $product->total_package < 1) {
+            if($product->type == 'Paquete' && $product->total_package < $cant) {
                 $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
 
-            if($product->type == 'Pieza' && $product->stock < 1) {
+            if($product->type == 'Pieza' && $product->stock < $cant) {
                 $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
                 return;
             }
@@ -158,8 +215,7 @@ class Sales extends Component
                 'barcode' => $product->barcode,
             ));
 
-
-            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
+            $this->recalculateTotals();
 
             $this->dispatchBrowserEvent('success', 'Producto agregado');
         }
@@ -179,27 +235,25 @@ class Sales extends Component
 
     public function increaseQuantity($productId, $cant = 1) { // Incrementar cantidad de x articulo
         try {
-            $title = '';
+            $cant = max(1, (int) $cant);
             $product = Product::find($productId);
-            $exist = Cart::get($productId);
-
-            if($exist) {
-                $title = 'Cantidad actualizada';
-            } else {
-                $title = 'Producto agregado';
+            if (!$product) {
+                $this->dispatchBrowserEvent('error', 'Producto no encontrado');
+                return;
             }
 
-            if($exist) {
+            $exist = Cart::get($productId);
+            $title = $exist ? 'Cantidad actualizada' : 'Producto agregado';
+            $newQty = $cant + ($exist ? (int) $exist->quantity : 0);
 
-                if($product->type == 'Paquete' && $product->total_package < ($cant + $exist->quantity)) {
-                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                    return;
-                }
-                
-                if($product->type == 'Pieza' && $product->stock < ($cant + $exist->quantity)) {
-                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                    return;
-                }
+            if($product->type == 'Paquete' && $product->total_package < $newQty) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
+            }
+            
+            if($product->type == 'Pieza' && $product->stock < $newQty) {
+                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
+                return;
             }
 
             Cart::add($product->id, $product->name, $product->price, $cant, array(
@@ -207,8 +261,7 @@ class Sales extends Component
                 'barcode' => $product->barcode,
             ));
         
-            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-            $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->recalculateTotals();
 
             $this->dispatchBrowserEvent('success', $title);
         } catch (Throwable $th) {
@@ -225,17 +278,17 @@ class Sales extends Component
     public function updateQuantity($productId, $cant = 1) { // Actualizar cantidad de x articulo
 
         try {
-            $title = '';
+            $cant = (int) $cant;
             $product = Product::find($productId);
-            $exist = Cart::get($productId);
-
-            if($exist) {
-                $title = 'Cantidad actualizada';
-            } else {
-                $title = 'Producto agregado';
+            if (!$product) {
+                $this->dispatchBrowserEvent('error', 'Producto no encontrado');
+                return;
             }
 
-            if($exist) {
+            $exist = Cart::get($productId);
+            $title = $exist ? 'Cantidad actualizada' : 'Producto agregado';
+
+            if ($cant > 0) {
                 if($product->type == 'Paquete' && $product->total_package < $cant) {
                     $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
                     return;
@@ -247,18 +300,17 @@ class Sales extends Component
                 }
             }
 
-            $this->removeItem($productId);
+            Cart::remove($productId);
 
             if($cant > 0) {
                 Cart::add($product->id, $product->name, $product->price, $cant, array(
                     'image' => $product->image,
                     'barcode' => $product->barcode,
                 ));
-                $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-                $this->itemsQuantity = Cart::getTotalQuantity();
-
                 $this->dispatchBrowserEvent('success', $title);   
             }
+
+            $this->recalculateTotals();
         } catch (Throwable $th) {
             $this->dispatchBrowserEvent('error', 'Error al modificar la cantidad del producto');
             activity()->withProperties([
@@ -272,28 +324,39 @@ class Sales extends Component
 
     public function removeItem($productId) { // Remover x articulo
         Cart::remove($productId);
-        $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-        $this->itemsQuantity = Cart::getTotalQuantity();
-        $this->emit('success', 'Producto eliminado');
+        // Si se quita un artículo, resetear regalos acumulados para evitar descuentos fantasma
+        $this->discount_for_gift_products = 0;
+        $this->give_away = false;
+        $this->gift_products = 0;
+        $this->appliedPromotions = [];
+        $this->recalculateTotals();
+        $this->dispatchBrowserEvent('success', 'Producto eliminado');
     }
   
     public function decreaseQuantity($productId) { // Quitar x cantidad de x articulo
         try {
             $item = Cart::get($productId);
             $product = Product::find($productId);
+            if (!$item || !$product) {
+                return;
+            }
             Cart::remove($productId);
 
-            $newQuantity = ($item->quantity) - 1;
+            $newQuantity = ((int) $item->quantity) - 1;
 
             if($newQuantity > 0) {
                 Cart::add($item->id, $item->name, $item->price, $newQuantity, array(
                     'image' => $product->image,
                     'barcode' => $product->barcode
                 ));
+            } else {
+                $this->discount_for_gift_products = 0;
+                $this->give_away = false;
+                $this->gift_products = 0;
+                $this->appliedPromotions = [];
             }
 
-            $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-            $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->recalculateTotals();
             $this->dispatchBrowserEvent('success', 'Producto eliminado');
         } catch (Throwable $th) {
             $this->dispatchBrowserEvent('error', 'Error al modificar la cantidad del producto');
@@ -316,17 +379,22 @@ class Sales extends Component
         $this->discount_for_purchase_quantity = 0;
         $this->give_away = false;
         $this->gift_products = 0;
+        $this->appliedPromotions = [];
         $this->itemsQuantity = 0;
 
         $this->dispatchBrowserEvent('success', 'Carrito vacio');
     }
 
      public function saveSale() { // Registrar compra
+        $this->recalculateTotals();
 
-        if($this->discount_for_purchase_quantity > $this->max_discount_percent) {
-            $this->dispatchBrowserEvent('warning', 'El pocentage maximo de descuento por venta es: '.$this->max_discount_percent.'%');
+        $pct = is_numeric($this->discount_for_purchase_quantity) ? (float) $this->discount_for_purchase_quantity : 0;
+        if ($pct < 0 || $pct > $this->max_discount_percent) {
+            $this->dispatchBrowserEvent('warning', 'El porcentaje máximo de descuento por venta es: '.$this->max_discount_percent.'%');
             return;
         }
+
+        $payableTotal = max(0, round($this->total - $this->total_discount, 2));
 
         if($this->total <= 0) {
             $this->dispatchBrowserEvent('warning', 'Agrega productos a la venta');
@@ -338,18 +406,56 @@ class Sales extends Component
             return;
         }
         
-        if($this->total > $this->efectivo) {
-            $this->dispatchBrowserEvent('warning', 'El efectivo debe ser mayor o igual al total');
+        if($payableTotal > (float) $this->efectivo) {
+            $this->dispatchBrowserEvent('warning', 'El efectivo debe ser mayor o igual al total a pagar ($' . number_format($payableTotal, 2) . ')');
             return;
         }
+
+        $this->change = round((float) $this->efectivo - $payableTotal, 2);
 
         DB::beginTransaction();
      
         try {
+            $items = Cart::getContent();
+
+            // Re-validar stock acumulado (incluyendo Paquete + Pieza en el mismo carrito)
+            $lockedProducts = [];
+            $piecesDemand = [];
+            foreach ($items as $item) {
+                $product = Product::with(['piece', 'package'])->lockForUpdate()->find($item->id);
+                if (!$product) {
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('error', 'Producto #' . $item->id . ' no encontrado');
+                    return;
+                }
+                $lockedProducts[$item->id] = $product;
+                $qty = (int) $item->quantity;
+
+                if ($product->type == 'Paquete') {
+                    if (!$product->pieces_per_package || $product->pieces_per_package <= 0) {
+                        DB::rollBack();
+                        $this->dispatchBrowserEvent('error', 'El paquete ' . $product->name . ' no tiene piezas por paquete válidas');
+                        return;
+                    }
+                    $rootId = $product->piece_id ?: $product->id;
+                    $piecesDemand[$rootId] = ($piecesDemand[$rootId] ?? 0) + ($qty * (int) $product->pieces_per_package);
+                } else {
+                    $piecesDemand[$product->id] = ($piecesDemand[$product->id] ?? 0) + $qty;
+                }
+            }
+
+            foreach ($piecesDemand as $rootId => $needed) {
+                $rootProd = $lockedProducts[$rootId] ?? Product::lockForUpdate()->find($rootId);
+                if ($rootProd && $rootProd->stock < $needed) {
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente para ' . $rootProd->name . ' (disponible: ' . $rootProd->stock . ')');
+                    return;
+                }
+            }
 
             $sale = Sale::create([
                 'total_before_discounts' => Cart::getTotal(),
-                'total' => $this->total - $this->total_discount,
+                'total' => $payableTotal,
                 'items' => Cart::getTotalQuantity(),
                 'cash' => $this->efectivo,
                 'change' => $this->change,
@@ -362,7 +468,6 @@ class Sales extends Component
             ]);
 
             if($sale) {
-                $items = Cart::getContent();
                 foreach($items as $item) {
                     SaleDetail::create([
                         'price' => $item->price,
@@ -371,57 +476,61 @@ class Sales extends Component
                         'sale_id' => $sale->id,
                     ]);
 
-                    $product = Product::find($item->id);
+                    $product = Product::with(['piece', 'package'])->lockForUpdate()->find($item->id);
+                    $qty = (int) $item->quantity;
+
                     if($product->type == 'Paquete') {
-                        $total_package = $product->total_package - $item->quantity; 
-                        $stock = $product->stock - ($item->quantity * $product->pieces_per_package);
+                        $stock = max(0, (int) $product->stock - ($qty * (int) $product->pieces_per_package));
+                        $total_package = (int) floor($stock / (int) $product->pieces_per_package);
 
                         $product->total_package = $total_package; 
                         $product->stock = $stock;   
                         
-                        $product->piece->total_package = $total_package;
-                        $product->piece->stock = $stock;
-                        $product->piece->save();
-                    } else {
-                        if($product->package) {
-                            $stock = $product->stock - $item->quantity;
-                            $package = floor($stock / $product->package->pieces_per_package);
-
-                            $product->total_package = $package; 
-                            $product->stock = $stock;
-
-                            $product->package->total_package = $package;
-                            $product->package->stock = $stock;
-                            $product->package->save();
-                        } else {
-                            $stock = $product->stock - $item->quantity;
-                            $product->stock = $stock;
+                        if ($product->piece) {
+                            $piece = Product::lockForUpdate()->find($product->piece_id);
+                            if ($piece) {
+                                $piece->total_package = $total_package;
+                                $piece->stock = $stock;
+                                $piece->save();
+                            }
                         }
-                        
+                    } else {
+                        $stock = max(0, (int) $product->stock - $qty);
+                        $product->stock = $stock;
+
+                        if($product->package && $product->package->pieces_per_package > 0) {
+                            $package = (int) floor($stock / (int) $product->package->pieces_per_package);
+                            $product->total_package = $package; 
+
+                            $pkg = Product::lockForUpdate()->find($product->package->id);
+                            if ($pkg) {
+                                $pkg->total_package = $package;
+                                $pkg->stock = $stock;
+                                $pkg->save();
+                            }
+                        }
                     }
 
                     $product->save();
-
-
-                   
                 }
             }
 
             DB::commit();
             Cart::clear();
             $this->print($sale->id);
-            // $this->dispatchBrowserEvent('imprimirTicket');
             $this->efectivo = 0;
             $this->change = 0;
-            $this->total = Cart::getTotal();
+            $this->total = 0;
             $this->discount_for_gift_products = 0;
             $this->total_discount = 0;
             $this->discount_for_purchase_quantity = 0;
             $this->give_away = false;
             $this->gift_products = 0;
-            $this->itemsQuantity = Cart::getTotalQuantity();
+            $this->appliedPromotions = [];
+            $this->itemsQuantity = 0;
             $this->client = null;
             $this->phone = null;
+            $this->name = null;
             $this->dispatchBrowserEvent('success', 'Venta registrada con exito');
         } catch (Throwable $th) {
             DB::rollBack();
@@ -532,50 +641,54 @@ class Sales extends Component
 
     public function cpxp($productId, $promotionDetailId) { // Promocion Cantidad de productos regala productos
         try {
-            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
+            if (in_array($promotionDetailId, $this->appliedPromotions)) {
+                return $this->dispatchBrowserEvent('warning', 'La promoción ya fue aplicada');
+            }
+
+            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts.product', 'product'])->where('id', $promotionDetailId)->first();
             $items = Cart::get($productId);
-            if($items != null) {
-                $total = floor($items['quantity'] / $promotionDetail->total_items);
-                if($total <= 0) {
-                    return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
-                }
-            
-                for($i = 1; $i <= $total; $i++) {
-                    foreach ($promotionDetail->promotionProducts as $giftProduct) {
-                        $giftItem = Cart::get($giftProduct->product_id);
-                    
-                        if($giftItem != null) {
-                            if($giftItem['quantity'] >= ($promotionDetail->promotionProducts->count() * $total)) {
-                                return $this->dispatchBrowserEvent('warning', 'La promoción ya fue aplicada');
-                            }
 
-                            if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $giftItem['quantity']) {
-                                $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
-                                return;
-                            }
-                
-                            if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $giftItem['quantity']) {
-                                $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                                return;
-                            }
-                        }
-        
-                        Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
-                            'image' => $giftProduct->product->image,
-                            'barcode' => $giftProduct->product->barcode,
-                        ));
-
-                        $this->give_away = true;
-                        $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
-                        $this->gift_products = $this->gift_products + 1;
-                    }
-                }
-
-                $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-        
-            } else {
+            if (!$promotionDetail || !$items || !$promotionDetail->total_items || $promotionDetail->total_items <= 0) {
                 return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
             }
+
+            $times = (int) floor($items['quantity'] / $promotionDetail->total_items);
+            if ($times <= 0) {
+                return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
+            }
+
+            // Validar stock de todos los regalos antes de modificar el carrito
+            foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                if (!$giftProduct->product) {
+                    continue;
+                }
+                $giftItem = Cart::get($giftProduct->product_id);
+                $needed = ($giftItem ? (int) $giftItem['quantity'] : 0) + $times;
+                $available = $giftProduct->product->type == 'Paquete'
+                    ? (int) $giftProduct->product->total_package
+                    : (int) $giftProduct->product->stock;
+                if ($available < $needed) {
+                    return $this->dispatchBrowserEvent('warning', 'Stock insuficiente para el producto de regalo: ' . $giftProduct->product->name);
+                }
+            }
+
+            foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                if (!$giftProduct->product) {
+                    continue;
+                }
+                Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, $times, array(
+                    'image' => $giftProduct->product->image,
+                    'barcode' => $giftProduct->product->barcode,
+                ));
+
+                $this->give_away = true;
+                $this->discount_for_gift_products += ((float) $giftProduct->product->price * $times);
+                $this->gift_products += $times;
+            }
+
+            $this->appliedPromotions[] = $promotionDetailId;
+            $this->recalculateTotals();
+            $this->dispatchBrowserEvent('success', 'Se aplicó la promoción');
         } catch (Throwable $th) {
             $this->dispatchBrowserEvent('error', 'Error al aplicar la promoción');
             activity()->withProperties([
@@ -590,37 +703,49 @@ class Sales extends Component
 
     public function cxp($productId, $promotionDetailId) { // Promoción Cantidad de compra regala producto
         try {
-            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts', 'product'])->where('id',$promotionDetailId)->first();
-            if(Cart::getTotal() >= $promotionDetail->amount) {
-                foreach ($promotionDetail->promotionProducts as $giftProduct) {
-                    $items = Cart::get($giftProduct->product_id);
-                    if($items != null) {
-                        if($giftProduct->product->type == 'Paquete' && $giftProduct->product->total_package < $items['quantity']) {
-                            $this->dispatchBrowserEvent('warning', 'Stock insuficiente');
-                            return;
-                        }
-            
-                        if($giftProduct->product->type == 'Pieza' && $giftProduct->product->stock < $items['quantity']) {
-                            $this->dispatchBrowserEvent('warning', 'Stock Insuficiente');
-                            return;
-                        }
-                    }
+            if (in_array($promotionDetailId, $this->appliedPromotions)) {
+                return $this->dispatchBrowserEvent('warning', 'La promoción ya fue aplicada');
+            }
 
-                    Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
-                        'image' => $giftProduct->product->image,
-                        'barcode' => $giftProduct->product->barcode,
-                    ));
+            $promotionDetail = PromotionDetail::with(['promotion', 'promotionProducts.product', 'product'])->where('id', $promotionDetailId)->first();
+            $qualifyingTotal = max(0, (float) Cart::getTotal() - (float) $this->discount_for_gift_products);
 
-                    $this->give_away = true;
-                    $this->discount_for_gift_products = $this->discount_for_gift_products + $giftProduct->product->price;
-                    $this->gift_products = $this->gift_products + 1;
-                }
-
-                $this->total = Cart::getTotal() - $this->discount_for_gift_products;
-                $this->dispatchBrowserEvent('success', 'Se aplico la promoción');
-            } else {
+            if (!$promotionDetail || $qualifyingTotal < (float) $promotionDetail->amount) {
                 return $this->dispatchBrowserEvent('warning', 'La promoción no aplica en esta compra');
             }
+
+            // Validar stock antes de agregar regalos
+            foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                if (!$giftProduct->product) {
+                    continue;
+                }
+                $giftItem = Cart::get($giftProduct->product_id);
+                $needed = ($giftItem ? (int) $giftItem['quantity'] : 0) + 1;
+                $available = $giftProduct->product->type == 'Paquete'
+                    ? (int) $giftProduct->product->total_package
+                    : (int) $giftProduct->product->stock;
+                if ($available < $needed) {
+                    return $this->dispatchBrowserEvent('warning', 'Stock insuficiente para el producto de regalo: ' . $giftProduct->product->name);
+                }
+            }
+
+            foreach ($promotionDetail->promotionProducts as $giftProduct) {
+                if (!$giftProduct->product) {
+                    continue;
+                }
+                Cart::add($giftProduct->product->id, $giftProduct->product->name, $giftProduct->product->price, 1, array(
+                    'image' => $giftProduct->product->image,
+                    'barcode' => $giftProduct->product->barcode,
+                ));
+
+                $this->give_away = true;
+                $this->discount_for_gift_products += (float) $giftProduct->product->price;
+                $this->gift_products += 1;
+            }
+
+            $this->appliedPromotions[] = $promotionDetailId;
+            $this->recalculateTotals();
+            $this->dispatchBrowserEvent('success', 'Se aplicó la promoción');
         } catch (Throwable $th) {
             $this->dispatchBrowserEvent('error', 'Error al aplicar la promoción');
             activity()->withProperties([

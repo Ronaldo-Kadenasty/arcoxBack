@@ -23,14 +23,20 @@ class AddProduct extends Component
         'barcode.required' => 'La código de barras es requerido.',
         'barcode.unique' => 'La código de barras ya existe.',
         'category_id.required' => 'La categoria es requerida.',
+        'category_id.exists' => 'La categoría seleccionada no existe.',
         'image.required' => 'La imagen es requerida.',
         'image.image' => 'El archivo debe ser una imagen.',
         'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
         'image.max' => 'La imagen debe pesar menos de 1mb.',
         'type.required' => 'El tipo de producto es requerido.',
+        'type.in' => 'El tipo de producto no es válido.',
         'piece.required' => 'La pieza del paquete es requerida.',
         'pieces_per_package.required' => 'Las piezas por paquete son requeridas.',
+        'pieces_per_package.integer' => 'Las piezas por paquete deben ser un número entero.',
+        'pieces_per_package.min' => 'Las piezas por paquete deben ser al menos 1.',
         'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
+        'profit_percentage.numeric' => 'El porcentaje de ganancia debe ser numérico (sin símbolo %).',
+        'profit_percentage.min' => 'El porcentaje de ganancia no puede ser negativo.',
     ];
 
     public function render()
@@ -46,22 +52,35 @@ class AddProduct extends Component
             'name' => 'required|unique:products',
             'description' => 'required',
             'barcode' => 'required|unique:products',
-            'category_id' => 'required',
-            'image' => 'required|image|mimes:jpeg,png,jpg|max:500',
-            'type' => 'required',
-            'profit_percentage' => 'required',
+            'category_id' => 'required|exists:categories,id',
+            'image' => 'required|image|mimes:jpeg,png,jpg|max:1024',
+            'type' => 'required|in:package,piece',
+            'profit_percentage' => 'required|numeric|min:0',
         ]);
 
-        if($this->type == 'package') {
+        $slug = Str::slug($this->name);
+        if (Product::where('slug', $slug)->exists()) {
+            $this->addError('name', 'Ya existe un producto con un nombre equivalente.');
+            return;
+        }
+
+        $piece = null;
+        if ($this->type == 'package') {
             $this->validate([
                 'piece' => 'required',
-                'pieces_per_package' => 'required',
+                'pieces_per_package' => 'required|integer|min:1',
             ]);
+
+            $piece = Product::where('name', $this->piece)->where('type', 'piece')->first();
+            if (!$piece) {
+                $this->addError('piece', 'La pieza seleccionada no existe o no es de tipo Pieza.');
+                return;
+            }
         }
 
         try {
             $product = new Product;
-            $product->slug = Str::slug($this->name);
+            $product->slug = $slug;
             $product->name = $this->name;
             $product->description = $this->description;
             $product->barcode = $this->barcode;
@@ -80,16 +99,12 @@ class AddProduct extends Component
 
             $product->type = $this->type;
             $product->profit_percentage = $this->profit_percentage;
-            if($this->type == 'package') {
-                
-                $piece = Product::where('name', $this->piece)->first();
+            if($this->type == 'package' && $piece) {
                 $product->piece_id = $piece->id;
-                $product->pieces_per_package = $this->pieces_per_package;
+                $product->pieces_per_package = (int) $this->pieces_per_package;
+                $product->stock = (int) $piece->stock;
+                $product->total_package = (int) floor((int) $piece->stock / (int) $this->pieces_per_package);
             } 
-
-            // if($this->type == 'piece') {
-            //     $product->stock = $this->stock == null ? 0 : $this->stock;
-            // }
 
             $product->save();
             

@@ -23,20 +23,29 @@ class EditProduct extends Component
         'name.unique' => 'El nombre de este producto ya existe.',
         'description.required' => 'La descripción es requerida.',
         'stock.required' => 'La cantidad es requerida.',
+        'stock.integer' => 'La cantidad debe ser un número entero.',
+        'stock.min' => 'La cantidad no puede ser negativa.',
         'barcode.required' => 'La código de barras es requerido.',
         'barcode.unique' => 'La código de barras ya existe.',
         'price.required' => 'El precio es requerido.',
         'price.numeric' => 'El precio debe ser un numero.',
+        'price.min' => 'El precio no puede ser negativo.',
         'category_id.required' => 'La categoria es requerida.',
+        'category_id.exists' => 'La categoría seleccionada no existe.',
         'image.required' => 'La imagen es requerida.',
         'image.image' => 'El archivo debe ser una imagen.',
         'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
         'image.max' => 'La imagen debe pesar menos de 1mb.',
         'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
+        'profit_percentage.numeric' => 'El porcentaje de ganancia debe ser numérico (sin símbolo %).',
+        'profit_percentage.min' => 'El porcentaje de ganancia no puede ser negativo.',
     ];
 
     public function mount($product_id) {
         $this->product = Product::where('id', $product_id)->first();
+        if (!$this->product) {
+            abort(404);
+        }
         $this->name = $this->product->name;
         $this->description = $this->product->description;
         $this->stock = $this->product->stock;
@@ -57,59 +66,95 @@ class EditProduct extends Component
     }
 
     public function update() {
-        $this->validate([
+        $rules = [
             'name' => 'required|unique:products,name,'.$this->product->id,
             'description' => 'required',
-            'stock' => 'required',
+            'stock' => 'required|integer|min:0',
             'barcode' => 'required|unique:products,barcode,'.$this->product->id,
-            'price' => 'required|numeric',
-            'category_id' => 'required',
-            'profit_percentage' => 'required',
-        ]);
+            'price' => 'required|numeric|min:0',
+            'category_id' => 'required|exists:categories,id',
+            'profit_percentage' => 'required|numeric|min:0',
+        ];
+
+        if (!is_string($this->image) && isset($this->image)) {
+            $rules['image'] = 'image|mimes:jpeg,png,jpg|max:1024';
+        }
+
+        $this->validate($rules);
+
+        $slug = Str::slug($this->name);
+        if (Product::where('slug', $slug)->where('id', '!=', $this->product->id)->exists()) {
+            $this->addError('name', 'Ya existe un producto con un nombre equivalente.');
+            return;
+        }
+
+        $oldBarcode = $this->product->barcode;
+
         DB::beginTransaction();
         try {
-            $this->product->slug = Str::slug($this->name);
+            $this->product->slug = $slug;
             $this->product->name = $this->name;
             $this->product->description = $this->description;
-            $this->product->stock = $this->stock;
+            $this->product->stock = (int) $this->stock;
             $this->product->barcode = $this->barcode;
             $this->product->price = $this->price;
             $this->product->profit_percentage = $this->profit_percentage;
             $this->product->category_id = $this->category_id;
 
-            if(!is_string($this->image)) {
-                if(isset($this->image)) {
-                    $this->validate([
-                        'image' => 'image|mimes:jpeg,png,jpg|max:500',
-                    ]);
-
-                    $file = $this->image;
-                    $fileExtension = $file->getClientOriginalExtension();
-                    $filename = date("Ymd-hisa.").$fileExtension;
-
-                    $this->image->storeAs('images_products/', $filename);
-
-                    if($this->tempImg != null) {
-                        $oldPath = public_path($this->tempImg);
-                        if(file_exists($oldPath)) {
-                            unlink($oldPath);
-                        }
-                    }
-
-                    $this->product->image = 'images_products/'.$filename;
-
+            // Recalcular total_package y sincronizar pieza/paquete vinculado al editar stock
+            if ($this->product->type == 'Paquete' && $this->product->pieces_per_package > 0) {
+                $totalPackage = (int) floor($this->product->stock / $this->product->pieces_per_package);
+                $this->product->total_package = $totalPackage;
+                if ($this->product->piece) {
+                    $this->product->piece->stock = $this->product->stock;
+                    $this->product->piece->total_package = $totalPackage;
+                    $this->product->piece->save();
                 }
+            } elseif ($this->product->type == 'Pieza' && $this->product->package && $this->product->package->pieces_per_package > 0) {
+                $totalPackage = (int) floor($this->product->stock / $this->product->package->pieces_per_package);
+                $this->product->total_package = $totalPackage;
+                $this->product->package->stock = $this->product->stock;
+                $this->product->package->total_package = $totalPackage;
+                $this->product->package->save();
+            }
+
+            if (!is_string($this->image) && isset($this->image)) {
+                $file = $this->image;
+                $fileExtension = $file->getClientOriginalExtension();
+                $filename = date("Ymd-hisa.").$fileExtension;
+
+                $this->image->storeAs('images_products/', $filename);
+
+                if ($this->tempImg != null) {
+                    $oldPath = public_path($this->tempImg);
+                    if (file_exists($oldPath)) {
+                        @unlink($oldPath);
+                    }
+                }
+
+                $this->product->image = 'images_products/'.$filename;
             }
 
             $this->product->update();
 
-            $udv_products = UdvProduct::where('barcode',$this->product->barcode)->get();
-            foreach($udv_products as $udv_product) {
+            // Sincronizar en todas las UDVs por old_product_id (y NO por el nuevo barcode)
+            $udv_products = UdvProduct::where('old_product_id', $this->product->id)->get();
+            foreach ($udv_products as $udv_product) {
+                $udv_product->barcode = $this->product->barcode;
                 $udv_product->price = $this->product->price;
                 $udv_product->name = $this->product->name;
-                $udv_product->slug = Str::slug($this->product->slug);
+                $udv_product->slug = $this->product->slug;
                 $udv_product->description = $this->product->description;
+                $udv_product->image = $this->product->image;
+                $udv_product->category_id = $this->product->category_id;
                 $udv_product->update();
+            }
+
+            // Si cambió el código de barras de una pieza, actualizar piece_barcode en paquetes de UDV
+            if ($this->product->type == 'Pieza' && $oldBarcode !== $this->product->barcode) {
+                UdvProduct::where('piece_barcode', $oldBarcode)->update([
+                    'piece_barcode' => $this->product->barcode,
+                ]);
             }
 
             DB::commit();

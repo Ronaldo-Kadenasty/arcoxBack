@@ -18,6 +18,13 @@ class Products extends Component
 
     public $category_id, $product;
 
+    public function updated($propertyName)
+    {
+        if (in_array($propertyName, ['category_id', 'product'])) {
+            $this->resetPage();
+        }
+    }
+
     public function render()
     {
         $products = Product::with('category', 'losses', 'piece', 'package', 'provider')->where(function ($query) {
@@ -36,20 +43,32 @@ class Products extends Component
     public function resetFilters()
     {
         $this->reset('category_id', 'product');
+        $this->resetPage();
     }
 
     public function deleteProduct($productId)
     {
+        if (!auth()->user()->can('Eliminar productos')) {
+            $this->dispatchBrowserEvent('error', 'No tienes permiso para eliminar productos');
+            return;
+        }
+
         DB::beginTransaction();
 
         try {
-
-            $product = Product::where('id', $productId)->first();
-
-            $udv_products = UdvProduct::where('barcode', $product->barcode)->get();
-            foreach ($udv_products as $udv_product) {
-                $udv_product->delete();
+            $product = Product::with('package')->where('id', $productId)->first();
+            if (!$product) {
+                DB::rollBack();
+                $this->dispatchBrowserEvent('warning', 'Producto no encontrado');
+                return;
             }
+
+            $idsToRemove = [$product->id];
+            if ($product->package) {
+                $idsToRemove[] = $product->package->id;
+            }
+
+            UdvProduct::whereIn('old_product_id', $idsToRemove)->delete();
             $product->delete();
             DB::commit();
             $this->dispatchBrowserEvent('success', 'Producto eliminado del almacen y UDVs');
