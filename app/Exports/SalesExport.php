@@ -19,31 +19,36 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class SalesExport implements FromCollection, WithHeadings, WithCustomStartCell, WithTitle, WithStyles, WithColumnFormatting, WithEvents
 {
-    protected $from, $to, $reportType;
+    protected $from, $to, $reportType, $user_id;
 
-    function __construct($from, $to, $reportType) {
+    function __construct($from, $to, $reportType, $user_id = null) {
         $this->from = $from;
         $this->to = $to;
         $this->reportType = $reportType;
+        $this->user_id = $user_id;
     }
 
     public function collection()
     {
-        $data = [];
-
         if($this->reportType == '0') { // ventas del dia
-            $from =  Carbon::parse(Carbon::now())->format('Y-m-d') . ' 00:00:00';
-            $to =  Carbon::parse(Carbon::now())->format('Y-m-d') . ' 23:59:59';
+            $day = $this->from ? Carbon::parse($this->from)->format('Y-m-d') : Carbon::now()->format('Y-m-d');
+            $from = $day . ' 00:00:00';
+            $to = $day . ' 23:59:59';
         } else { // Ventas rango de fecha
             $from =  Carbon::parse($this->from)->format('Y-m-d') . ' 00:00:00';
             $to =  Carbon::parse($this->to)->format('Y-m-d') . ' 23:59:59';
         }
 
-        $data =  Sale::join('users as u', 'u.id', 'sales.seller_id')
-        ->select('sales.id', 'sales.total', 'sales.items', 'u.name', 'sales.created_at')
-        ->where('sales.status', 'paid')->whereBetween('sales.created_at', [$from, $to])
-        ->orderBy('sales.created_at', 'asc')->get();
-    
+        $data = Sale::leftJoin('users as u', 'u.id', 'sales.seller_id')
+            ->select('sales.id', 'sales.total', 'sales.items', 'u.name', 'sales.created_at')
+            ->where('sales.status', 'paid')
+            ->when($this->user_id, function ($query) {
+                $query->where('sales.seller_id', $this->user_id);
+            })
+            ->whereBetween('sales.created_at', [$from, $to])
+            ->orderBy('sales.created_at', 'asc')
+            ->get();
+
         return $data;
     }
 

@@ -132,7 +132,7 @@
                                 <span class="total">${{ number_format($detail->price * $detail->quantity, 2) }}</span>
                             </div>
                             @if($detail->discount > 0)
-                            <div class="item-details" style="font-size: 0.9em; color: {{ $detail->discount > 0 ? '#ffffff' : '#555' }};">
+                            <div class="item-details" style="font-size: 0.9em; color: #ffffff;">
                                 <span class="qty"></span>
                                 <span class="price">Desc. Aplic:</span>
                                 <span class="total">-${{ number_format($detail->discount, 2) }}</span>
@@ -177,6 +177,9 @@
             <p style="margin: 20px 0;">No se encontraron ventas para este reporte.</p>
         @endif
 
+        @php
+            $globalExpenses = isset($bills) ? $bills->sum('total_expenses') : 0;
+        @endphp
         <div class="grand-total">
             <div class="total-row">
                 <span class="total-label" style="font-size: 12px;">ARTÍCULOS TOTALES:</span>
@@ -186,6 +189,16 @@
                 <span class="total-label">GRAN TOTAL (PAGADAS):</span>
                 <span class="total-value">${{ number_format($globalTotal, 2) }}</span>
             </div>
+            @if(isset($bills))
+            <div class="total-row">
+                <span class="total-label" style="font-size: 12px;">GASTOS TOTALES:</span>
+                <span class="total-value" style="font-size: 12px;">-${{ number_format($globalExpenses, 2) }}</span>
+            </div>
+            <div class="total-row">
+                <span class="total-label">NETO (VENTAS - GASTOS):</span>
+                <span class="total-value">${{ number_format($globalTotal - $globalExpenses, 2) }}</span>
+            </div>
+            @endif
         </div>
 
     </div>

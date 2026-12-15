@@ -53,7 +53,12 @@ class CargoDetails extends Component
         return view('livewire.udvs.cargo-details', compact('cargoDetails'));
     }
 
+    public function updatedDate() {
+        $this->resetPage();
+    }
+
     public function resetFilters() {
         $this->reset('date');
+        $this->resetPage();
     }
 }

@@ -23,6 +23,10 @@ class Sale extends Model
         return $this->belongsTo(User::class, 'client_id');
     }
 
+    public function udv() {
+        return $this->belongsTo(Udv::class);
+    }
+
     public function details() {
         return $this->hasMany(SaleDetail::class);
     }

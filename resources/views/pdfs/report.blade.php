@@ -55,7 +55,7 @@
                     @endif
 
                     @if($seller_name)
-                        <span style="font-size: 16px;"><strong>Vendedor: {{ $seller_name }}</strong></span><br>
+                        <br><span style="font-size: 16px;"><strong>Vendedor: {{ $seller_name }}</strong></span><br>
                     @endif
                 </td>
             </tr>
@@ -108,7 +108,7 @@
                         </td>
                         <td align="center" style="{{ $rowStyle }}">${{ number_format($sale->total, 2) }}</td>
                         <td align="center" style="{{ $rowStyle }}">{{ $sale->items }}</td>
-                        <td align="center" style="{{ $rowStyle }}">{{ $sale->seller->name }}</td>
+                        <td align="center" style="{{ $rowStyle }}">{{ $sale->seller->name ?? 'N/A' }}</td>
                         <td align="center" style="{{ $rowStyle }}">{{ Carbon\Carbon::parse($sale->created_at)->format('d-M-Y') }}</td>
                     </tr>
                 @endforeach
@@ -142,30 +142,34 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($bills as $bill)
+                @forelse ($bills as $bill)
                     <tr>
                         <td align="center">{{ $bill->id }}</td>
                         <td align="center">
                             @if ($bill->udv_id != null)
-                                Gasto de UDV <b>{{ $bill->udv->name }}</b>
+                                Gasto de UDV <b>{{ $bill->udv->name ?? 'N/A' }}</b>
                             @else
                                 Gasto de almacen
                             @endif
                         </td>
                         <td align="center">${{ number_format($bill->total_expenses, 2) }}</td>
-                        <td align="center">{{ Carbon\Carbon::parse($sale->created_at)->format('d-M-Y') }}</td>
+                        <td align="center">{{ Carbon\Carbon::parse($bill->created_at)->format('d-M-Y') }}</td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="4" style="text-align: center;">No se encontraron gastos en este periodo</td>
+                    </tr>
+                @endforelse
             </tbody>
             <tfoot>
                 <tr>
-                    <td style="text-align: center;">
+                    <td colspan="2" style="text-align: center;">
                         <span><b>TOTALES</b></span>
                     </td>
-                    <td colspan="1" style="text-align: center;">
+                    <td style="text-align: center;">
                         <span><strong>${{ number_format($bills->sum('total_expenses'),2) }}</strong></span>
                     </td>
-                    <td colspan="2"></td>
+                    <td></td>
                 </tr>
             </tfoot>
 

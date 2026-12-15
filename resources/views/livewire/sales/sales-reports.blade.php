@@ -1,5 +1,6 @@
 <div class="row d-flex justify-content-center align-items-center">
     <form class="row g-3">
+        @if(!$isAdvanced)
         <div class="col-auto">
             <label for="user_id">Buscar por vendedor</label>
             <select wire:model="user_id" class="form-control">
@@ -9,49 +10,140 @@
                 @endforeach
             </select>
         </div>
+        @else
+        <div class="col-auto">
+            <label for="udv_id">Unidad de venta (UDV)</label>
+            <select wire:model="udv_id" id="udv_id" class="form-control">
+                <option value="">Todas</option>
+                <option value="almacen">Almacén</option>
+                @foreach ($udvs as $udv)
+                    <option value="{{ $udv->id }}">{{ $udv->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        @endif
         <div class="col-auto">
             <label for="reportType">Tipo de reporte</label>
             <select wire:model="reportType" class="form-control">
                 <option value="0" selected>Venta por día</option>
                 <option value="1">Ventas por fechas</option>
                 <option value="2">Visitas de tiendas</option>
+                @if (!empty($enabledAdvancedReports))
+                    <optgroup label="Reportes Avanzados">
+                        @foreach ($enabledAdvancedReports as $advKey => $advMeta)
+                            <option value="{{ $advKey }}">{{ $advMeta['label'] }}</option>
+                        @endforeach
+                    </optgroup>
+                @endif
             </select>
         </div>
         <div class="col-auto">
             <label for="from">{{ $reportType == '2' || $reportType == '0' ? 'Fecha' : 'Fecha inicial' }}</label>
             <input wire:model="from" type="date" class="form-control" placeholder="Fecha Inicial">
         </div>
-        @if($reportType == '1')
+        @if($reportType == '1' || $isAdvanced)
         <div class="col-auto">
             <label for="to">Fecha final</label>
             <input wire:model="to" type="date" class="form-control" placeholder="Fecha final">
         </div>
         @endif
 
-        <div class="col-auto d-flex align-items-end">
+        @if($isAdvanced && $reportType === 'top_products')
+        <div class="col-auto">
+            <label for="category_id">Categoría</label>
+            <select wire:model="category_id" id="category_id" class="form-control">
+                <option value="">Todas</option>
+                @foreach ($categories as $cat)
+                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-auto">
+            <label for="low_stock_threshold">Stock bajo (&le;)</label>
+            <input wire:model.lazy="low_stock_threshold" id="low_stock_threshold" type="number" min="0" class="form-control" style="width: 110px;">
+        </div>
+        @endif
+
+        @if($isAdvanced && $reportType === 'clients')
+        <div class="col-auto">
+            <label for="inactive_days">Inactivos (&gt; días)</label>
+            <input wire:model.lazy="inactive_days" id="inactive_days" type="number" min="1" class="form-control" style="width: 110px;">
+        </div>
+        @endif
+
+        <div class="col-auto d-flex align-items-end gap-1 flex-wrap">
+            @if($isAdvanced)
+                <button type="button" wire:click="setQuickRange('today')" class="btn btn-outline-secondary btn-sm">Hoy</button>
+                <button type="button" wire:click="setQuickRange('7d')" class="btn btn-outline-secondary btn-sm">7 días</button>
+                <button type="button" wire:click="setQuickRange('14d')" class="btn btn-outline-secondary btn-sm">14 días</button>
+                <button type="button" wire:click="setQuickRange('month')" class="btn btn-outline-secondary btn-sm">Este mes</button>
+            @endif
             <button type="button" wire:click="resetFilters" class="btn btn-dark">Resetear filtros</button>
         </div>
         @can('Exportar reporte de ventas')
-            @if($reportType == '1' && $from && $to)
+            @php
+                $effectiveFrom = $from ?: \Carbon\Carbon::now()->format('Y-m-d');
+            @endphp
+            @if($isAdvanced)
+                <div class="col-auto d-flex align-items-end">
+                    <a
+                        href="{{ route('advanced-reports-pdf', [
+                            'report' => $reportType,
+                            'from' => $advancedDates['from_date'],
+                            'to' => $advancedDates['to_date'],
+                            'udv_id' => $udv_id,
+                            'category_id' => $category_id,
+                            'low_stock_threshold' => $low_stock_threshold,
+                            'inactive_days' => $inactive_days,
+                        ]) }}"
+                        target="_blank"
+                        class="btn btn-primary"
+                    >
+                        <i class="fas fa-file-pdf me-1"></i> Exportar PDF
+                    </a>
+                </div>
+            @elseif($reportType == '1' && $from && $to)
                 <div class="col-auto d-flex align-items-end">
                     <a href="{{ route('sales-report-by-date-pdf', ['reportType' => $reportType, 'from' => $from, 'to' => $to, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-success">Reporte completo</a>
                     &nbsp;
                     <a href="{{ route('ticket-sales-report-pdf', ['reportType' => $reportType, 'from' => $from, 'to' => $to, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-secondary"><i class="fas fa-receipt"></i> Ticket Detalles</a>
-                </div>
-            @elseif($reportType == '0' && $from)
-                <div class="col-auto d-flex align-items-end">
-                    <a href="{{ route('daily-sales-report-pdf', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $from]) }}" target="_blank" class="btn btn-primary"><i class="fas fa-file-export"></i> Reporte completo</a>
                     &nbsp;
-                    <a href="{{ route('ticket-sales-report-pdf', ['reportType' => $reportType, 'from' => $from, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-secondary"><i class="fas fa-receipt"></i> Ticket Detalles</a>
+                    <a href="{{ route('sales-report-by-date-excel', ['reportType' => $reportType, 'from' => $from, 'to' => $to, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-outline-success"><i class="fas fa-file-excel"></i> Excel</a>
                 </div>
-            @elseif($reportType == '2' && $from)
+            @elseif($reportType == '0')
                 <div class="col-auto d-flex align-items-end">
-                    <a href="{{ route('visits-report-pdf', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $from]) }}" target="_blank" class="btn btn-info text-white"><i class="fas fa-map-marked-alt"></i> Exportar Visitas</a>
+                    <a href="{{ route('daily-sales-report-pdf', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $effectiveFrom]) }}" target="_blank" class="btn btn-primary"><i class="fas fa-file-export"></i> Reporte completo</a>
+                    &nbsp;
+                    <a href="{{ route('ticket-sales-report-pdf', ['reportType' => $reportType, 'from' => $effectiveFrom, 'user_id' => $user_id]) }}" target="_blank" class="btn btn-secondary"><i class="fas fa-receipt"></i> Ticket Detalles</a>
+                    &nbsp;
+                    <a href="{{ route('daily-sales-report-excel', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $effectiveFrom]) }}" target="_blank" class="btn btn-outline-success"><i class="fas fa-file-excel"></i> Excel</a>
+                </div>
+            @elseif($reportType == '2')
+                <div class="col-auto d-flex align-items-end">
+                    <a href="{{ route('visits-report-pdf', ['reportType' => $reportType, 'user_id' => $user_id, 'from' => $effectiveFrom]) }}" target="_blank" class="btn btn-info text-white"><i class="fas fa-map-marked-alt"></i> Exportar Visitas</a>
                 </div>
             @endif
         @endcan
 
     </form>
+
+    @if($isAdvanced)
+        <div class="col-12 mt-3" wire:loading>
+            <div class="text-center my-2">
+                <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                <span class="ms-2 text-muted">Calculando reporte...</span>
+            </div>
+        </div>
+        <div class="col-12 mt-3" wire:loading.remove>
+            @include('livewire.reports.partials.report-sections', [
+                'tab' => $reportType,
+                'data' => $advancedData,
+                'dates' => $advancedDates,
+                'low_stock_threshold' => $low_stock_threshold,
+                'inactive_days' => $inactive_days,
+            ])
+        </div>
+    @else
     <div class="col-12">
         <h6 class="text-end mt-2">
             <b>Ventas totales:</b>  ${{ number_format($total_sales,2) }} {{-- - <b>Articulos totales:</b>  {{ $total_items }} --}} <br>
@@ -115,7 +207,7 @@
             <tbody>
                 @if ($sales && count($sales) <= 0)
                     <tr>
-                        <td colspan="7">No se encontraron ventas en el rango de fechas seleccionado</td>
+                        <td colspan="8">No se encontraron ventas en el rango de fechas seleccionado</td>
                     </tr>
                 @elseif($sales)
                     @foreach ($sales as $sale)
@@ -229,6 +321,7 @@
         @endif
     </div>
     @endif
+    @endif
 
      <!-- Modal Detalles de gastos en reportes -->
     <div class="modal fade" id="expenseDetailReport" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true" wire:ignore.self>
@@ -268,7 +361,6 @@
         </div>
     </div>
 
-    </div>
     <script>
         document.addEventListener('livewire:load', function () {
             Livewire.emit('changeLabel', 'images/BARRAHISTORIALDEVENTAS.svg');

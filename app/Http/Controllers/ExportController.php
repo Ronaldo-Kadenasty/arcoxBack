@@ -48,7 +48,15 @@ class ExportController extends Controller
             ->orderBy('created_at', 'asc')
             ->get();
             
-        $bills =  Bill::whereBetween('created_at', [$from, $to])->orderBy('created_at', 'asc')->get();
+        $bills = Bill::with('udv')
+            ->when($user_id, function ($query) use ($user_id) {
+                $query->whereHas('udv', function ($udvQuery) use ($user_id) {
+                    $udvQuery->where('seller_id', $user_id);
+                });
+            })
+            ->whereBetween('created_at', [$from, $to])
+            ->orderBy('created_at', 'asc')
+            ->get();
       
         $pdf = PDF::loadView('pdfs.report', compact('sales', 'bills', 'reportType', 'from', 'to', 'today', 'formatFrom', 'formatTo', 'seller_name'));
 
@@ -61,13 +69,16 @@ class ExportController extends Controller
         $formatFrom = null;
         $formatTo = null;
 
+        $fromInput = $from ?? request()->query('from');
+        $toInput = $to ?? request()->query('to');
+
         if($reportType == '0') { // ventas del dia
-            $from = $from ? Carbon::parse($from)->format('Y-m-d') . ' 00:00:00' : Carbon::parse(Carbon::now())->format('Y-m-d') . ' 00:00:00';
-            $to = $from ? Carbon::parse($from)->format('Y-m-d') . ' 23:59:59' : Carbon::parse(Carbon::now())->format('Y-m-d') . ' 23:59:59';
-            $today = $from ? Carbon::parse($from)->format('d-M-Y') : Carbon::now()->format('d-M-Y');
+            $from = $fromInput ? Carbon::parse($fromInput)->format('Y-m-d') . ' 00:00:00' : Carbon::parse(Carbon::now())->format('Y-m-d') . ' 00:00:00';
+            $to = $fromInput ? Carbon::parse($fromInput)->format('Y-m-d') . ' 23:59:59' : Carbon::parse(Carbon::now())->format('Y-m-d') . ' 23:59:59';
+            $today = $fromInput ? Carbon::parse($fromInput)->format('d-M-Y') : Carbon::now()->format('d-M-Y');
         } else { // Ventas rango de fecha
-            $from =  Carbon::parse($from)->format('Y-m-d') . ' 00:00:00';
-            $to =  Carbon::parse($to)->format('Y-m-d') . ' 23:59:59';
+            $from =  Carbon::parse($fromInput)->format('Y-m-d') . ' 00:00:00';
+            $to =  Carbon::parse($toInput)->format('Y-m-d') . ' 23:59:59';
             $formatFrom = Carbon::parse($from)->format('d-M-Y');
             $formatTo = Carbon::parse($to)->format('d-M-Y');
         }
@@ -86,8 +97,18 @@ class ExportController extends Controller
             ->whereBetween('created_at', [$from, $to])
             ->orderBy('created_at', 'asc')
             ->get();
+
+        $bills = Bill::with('udv')
+            ->when($user_id, function ($query) use ($user_id) {
+                $query->whereHas('udv', function ($udvQuery) use ($user_id) {
+                    $udvQuery->where('seller_id', $user_id);
+                });
+            })
+            ->whereBetween('created_at', [$from, $to])
+            ->orderBy('created_at', 'asc')
+            ->get();
             
-        $pdf = PDF::loadView('pdfs.ticket_report', compact('sales', 'reportType', 'from', 'to', 'today', 'formatFrom', 'formatTo', 'seller_name'));
+        $pdf = PDF::loadView('pdfs.ticket_report', compact('sales', 'bills', 'reportType', 'from', 'to', 'today', 'formatFrom', 'formatTo', 'seller_name'));
         
         // 80mm equals approx 226.77 pt width. Height is long/auto.
         // $pdf->setPaper([0, 0, 226.77, 1000]); 
@@ -115,7 +136,7 @@ class ExportController extends Controller
         // Extract clients maintaining the sorted order and removing duplicates
         $visits = $visitsSales->map(function($sale) {
             return $sale->client;
-        })->filter()->unique('id');
+        })->filter()->unique('id')->values();
             
         $seller = $user_id ? \App\Models\User::find($user_id) : null;
         $seller_name = $seller ? $seller->name : null;
@@ -129,7 +150,10 @@ class ExportController extends Controller
     }
 
     public function exportExcel($reportType, $from = null, $to = null) {
+        $fromInput = $from ?? request()->query('from');
+        $toInput = $to ?? request()->query('to');
+        $user_id = request()->query('user_id');
         $reportName = 'Reporte de ventas_' . uniqid() . '.xlsx';
-        return Excel::download(new SalesExport($from, $to, $reportType), $reportName);
+        return Excel::download(new SalesExport($fromInput, $toInput, $reportType, $user_id), $reportName);
     }
 }

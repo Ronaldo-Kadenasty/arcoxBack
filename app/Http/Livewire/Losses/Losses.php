@@ -34,21 +34,41 @@ class Losses extends Component
     public function save()
     {
         $this->validate([
-            'loss' => 'required',
+            'loss' => 'required|integer|min:1',
             'concept' => 'required',
         ]);
 
         DB::beginTransaction();
         try {
+            $isAlmacen = empty($this->udv_id);
+            $udv_product = null;
 
-            if ($this->udv_id) {
+            if ($isAlmacen) {
                 if ($this->product->type == 'Paquete' && $this->product->total_package < $this->loss) {
-                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente para cambiar mermas');
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente en almacén para registrar merma');
                     return;
                 }
 
                 if ($this->product->type == 'Pieza' && $this->product->stock < $this->loss) {
-                    $this->dispatchBrowserEvent('warning', 'Stock Insuficiente para cambiar mermas');
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente en almacén para registrar merma');
+                    return;
+                }
+            } else {
+                $udv_product = UdvProduct::where('udv_id', $this->udv_id)
+                    ->where('barcode', $this->product->barcode)
+                    ->first();
+
+                if (!$udv_product) {
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('warning', 'Este producto no existe en la UDV seleccionada');
+                    return;
+                }
+
+                if ($udv_product->stock < $this->loss) {
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('warning', 'Stock insuficiente en la UDV para registrar merma');
                     return;
                 }
             }
@@ -57,10 +77,10 @@ class Losses extends Component
             $loss->loss = $this->loss;
             $loss->concept = $this->concept;
             $loss->product_id = $this->product->id;
-            $loss->udv_id = $this->udv_id;
+            $loss->udv_id = $isAlmacen ? null : $this->udv_id;
             $loss->save();
 
-            if ($this->udv_id == null) {
+            if ($isAlmacen) {
                 if ($this->product->type == 'Paquete') {
                     $total_package = $this->product->total_package - $this->loss;
                     $stock = $this->product->stock - ($this->loss * $this->product->pieces_per_package);
@@ -68,9 +88,11 @@ class Losses extends Component
                     $this->product->total_package = $total_package;
                     $this->product->stock = $stock;
 
-                    $this->product->piece->total_package = $total_package;
-                    $this->product->piece->stock = $stock;
-                    $this->product->piece->save();
+                    if ($this->product->piece) {
+                        $this->product->piece->total_package = $total_package;
+                        $this->product->piece->stock = $stock;
+                        $this->product->piece->save();
+                    }
                 } else {
                     if ($this->product->package) {
                         $stock = $this->product->stock - $this->loss;
@@ -89,25 +111,21 @@ class Losses extends Component
                 }
 
                 $this->product->save();
-                $this->dispatchBrowserEvent('success', 'se borro de almacen');
+                $this->dispatchBrowserEvent('success', 'Merma descontada de almacén');
             } else {
-                $udv_product = UdvProduct::where('udv_id', $this->udv_id)->where('barcode', $this->product->barcode)->first();
                 if ($udv_product->type == 'Paquete') {
                     $stock = $udv_product->stock - $this->loss;
-                    $total_pieces = $udv_product->total_pieces - ($stock * $udv_product->pieces_per_package);
+                    $total_pieces = max(0, $udv_product->total_pieces - ($this->loss * $udv_product->pieces_per_package));
                     $udv_product->stock = $stock;
                     $udv_product->total_pieces = $total_pieces;
-                    $udv_product->save();
                 } else {
                     $stock = $udv_product->stock - $this->loss;
                     $udv_product->stock = $stock;
                 }
 
                 $udv_product->save();
-                $this->dispatchBrowserEvent('success', 'se borro de udv');
+                $this->dispatchBrowserEvent('success', 'Merma descontada de UDV');
             }
-
-
 
             DB::commit();
             $this->reset('loss', 'concept', 'udv_id');

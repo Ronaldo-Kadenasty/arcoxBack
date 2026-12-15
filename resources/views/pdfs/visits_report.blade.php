@@ -53,9 +53,9 @@
         </thead>
         <tbody>
             @if(count($visits) > 0)
-                @foreach($visits as $index => $visit)
+                @foreach($visits as $visit)
                     <tr>
-                        <td style="text-align: center;">{{ $index + 1 }}</td>
+                        <td style="text-align: center;">{{ $loop->iteration }}</td>
                         <td>{{ $visit->business ?? 'N/A' }}</td>
                         <td>{{ $visit->name }}</td>
                         <td>{{ $visit->email ?? 'N/A' }}</td>
