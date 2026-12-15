@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ApiBillsController;
 use App\Http\Controllers\Api\ApiCategoriesController;
 use App\Http\Controllers\Api\ApiProductsController;
 use App\Http\Controllers\Api\ApiPromotionController;
@@ -59,6 +60,10 @@ Route::middleware('auth:sanctum')->group( function () {
     Route::controller(ApiPromotionController::class)->group(function(){
         Route::get('promotions', 'index'); 
         Route::get('promotions/{id}', 'show'); 
+    });
+
+    Route::controller(ApiBillsController::class)->group(function(){
+        Route::post('bills', 'store');
     });
 
 });
