@@ -33,8 +33,13 @@ class Providers extends Component
         return view('livewire.providers.providers', compact('products', 'providers'));
     }
 
+    public function updatingName() {
+        $this->resetPage();
+    }
+
     public function resetFilters() {
         $this->reset('name');
+        $this->resetPage();
     }
 
     public function updatingType($value) {
@@ -42,12 +47,22 @@ class Providers extends Component
     }
 
     public function getProduct($product_id) {
+        $this->reset('provi', 'option', 'last_cost');
         $this->product_name = Product::where('id',$product_id)->first();
     }
 
     public function changeColor() {
-        $bestOption = min($this->provi);
-        $this->option = array_search($bestOption, $this->provi);
+        if (!is_array($this->provi)) {
+            $this->option = null;
+            return;
+        }
+        $valid = array_filter($this->provi, fn ($v) => $v !== '' && $v !== null && is_numeric($v));
+        if (empty($valid)) {
+            $this->option = null;
+            return;
+        }
+        $bestOption = min($valid);
+        $this->option = array_search($bestOption, $valid);
     }
 
     public function buyAutomatic() {

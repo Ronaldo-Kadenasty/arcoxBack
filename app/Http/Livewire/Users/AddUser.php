@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Users;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Illuminate\Support\Str;
 use Throwable;
@@ -19,10 +20,23 @@ class AddUser extends Component
         'business.required' => 'El nombre de la tienda es requerido.',
         'email.required' => 'El correo electronico es requerido.',
         'email.unique' => 'El correo electronico ya existe.',
-        'password.regex' => 'Contraseña. Mín. 8 caracteres, al menos 1 letra minúscula, al menos 1 mayúscula, al menos 1 carácter especial.',
+        'password.regex' => 'Contraseña: mín. 8 caracteres, al menos 1 minúscula, 1 mayúscula, 1 número y 1 carácter especial.',
     ];
 
+    protected function authorizeRoleCreation(string $role): void
+    {
+        $map = [
+            'Client' => 'Crear clientes',
+            'Seller' => 'Crear vendedores',
+            'General Manager' => 'Crear gerentes',
+        ];
+        if (!isset($map[$role]) || !auth()->user()->can($map[$role])) {
+            abort(403, 'No tienes permiso para crear este tipo de usuario.');
+        }
+    }
+
     public function mount($role) {
+        $this->authorizeRoleCreation($role);
         $this->role = $role;
     }
 
@@ -32,6 +46,8 @@ class AddUser extends Component
     }
 
     public function save() {
+        $this->authorizeRoleCreation($this->role);
+
         $this->validate([
             'name' => 'required',
             'address' => 'required',
@@ -53,6 +69,7 @@ class AddUser extends Component
             ]);
         }
 
+        DB::beginTransaction();
         try {
             $user = new User;
             $user->slug = Str::slug($this->name);
@@ -65,11 +82,19 @@ class AddUser extends Component
             $user->save();
 
             $user->assignRole($this->role);
+            DB::commit();
             
             return redirect('users/'.$this->role);
 
         } catch (Throwable $th) {
-            dd($th);
+            DB::rollBack();
+            $this->dispatchBrowserEvent('error', 'Error al crear el usuario: ' . $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al crear un usuario",
+                'component' => 'app\Http\Livewire\Users\AddUser.php',
+                'function' => "save",
+                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+            ])->log("Error al crear un usuario");
         }
         
     }

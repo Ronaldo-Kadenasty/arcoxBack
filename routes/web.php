@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdvancedReportExportController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\QRController;
@@ -22,6 +23,7 @@ use App\Http\Livewire\Promotions\Promotions;
 use App\Http\Livewire\Providers\AddProvider;
 use App\Http\Livewire\Providers\EditProvider;
 use App\Http\Livewire\Providers\Providers;
+use App\Http\Livewire\Reports\AdvancedReports;
 use App\Http\Livewire\Sales\Sales;
 use App\Http\Livewire\Sales\SalesReports;
 use App\Http\Livewire\Settings\Settings;
@@ -72,24 +74,26 @@ Route::middleware([
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
 
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR USUARIOS DEL SISTEMA (CLIENTES, VENDEDORES, ETC.) */
-    Route::get('/users', MenuUsers::class)->name('menu-users');
-    Route::get('/users/{role}', Users::class)->name('users');
-    Route::get('/add-user/{role}', AddUser::class)->name('add-user');
-    Route::get('/edit-user/{role}/{user_id}', EditUser::class)->name('edit-user');
+    Route::get('/users', MenuUsers::class)->name('menu-users')->middleware('can:Menu usuarios');
+    Route::get('/users/{role}', Users::class)->name('users')->middleware('can:Menu usuarios');
+    Route::get('/add-user/{role}', AddUser::class)->name('add-user')->middleware('can:Menu usuarios');
+    Route::get('/edit-user/{role}/{user_id}', EditUser::class)->name('edit-user')->middleware('can:Menu usuarios');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR PRODUCTOS */
     Route::get('/products', Products::class)->name('products')->middleware('can:Ver productos');
     Route::get('/add-product', AddProduct::class)->name('add-product')->middleware('can:Crear productos');
     Route::get('/edit-product/{product_id}', EditProduct::class)->name('edit-product')->middleware('can:Editar productos');
-    Route::get('/load-product_inventory', LoadProductInventory::class)->name('load-product-inventory');
+    Route::get('/load-product_inventory', LoadProductInventory::class)->name('load-product-inventory')->middleware('can:Crear productos');
     /** RUTAS PARA GENERAR VENTAS DE PRODUCTOS Y CONSULTAS DE CORTE DE CAJA */
     Route::get('/sales', Sales::class)->name('sales')->middleware('can:Venta de productos');
     Route::get('/sales-reports', SalesReports::class)->name('sales-reports')->middleware('can:Historial de ventas');
+    Route::get('/advanced-reports', AdvancedReports::class)->name('advanced-reports')->middleware('can:Historial de ventas');
+    Route::get('/advanced-reports/pdf/{report}', [AdvancedReportExportController::class, 'exportPdf'])->name('advanced-reports-pdf')->middleware('can:Exportar reporte de ventas');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR CATEGORIAS */
     Route::get('/categories', Categories::class)->name('categories')->middleware('can:Ver categorias');
     Route::get('/add-category', AddCategory::class)->name('add-category')->middleware('can:Crear categorias');
     Route::get('/edit-category/{category_id}', EditCategory::class)->name('edit-category')->middleware('can:Editar categorias');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR DENOMINACIONES */
-    Route::get('/denominations', Denominations::class)->name('denominations');
+    Route::get('/denominations', Denominations::class)->name('denominations')->middleware('can:Venta de productos');
     /** RUTAS PARA MOSTRAR, AGREGAR Y EDITAR UNIDADES DE VENTA MOVILES */
     Route::get('/udvs', Udvs::class)->name('udvs')->middleware('can:Ver udvs');
     Route::get('/add-udv', AddUdv::class)->name('add-udv')->middleware('can:Crear udvs');
@@ -109,7 +113,7 @@ Route::middleware([
     Route::get('/add-bill/{udv_id}', AddBill::class)->name('add-bill')->middleware('can:Crear gastos');
     Route::get('/edit-bill/{bill_id}', EditBill::class)->name('edit-bill')->middleware('can:Editar gastos');
     /** RUTAS PARA PROMOCIONES */
-    Route::get('/promotions', Promotions::class)->name('promotions')->middleware('can:Crear promociones');
+    Route::get('/promotions', Promotions::class)->name('promotions')->middleware('can:Ver promociones');
     Route::get('/add-promotion', AddPromotion::class)->name('add-promotion')->middleware('can:Crear promociones');
     Route::get('/edit-promotion/{promotion_id}', EditPromotion::class)->name('edit-promotion')->middleware('can:Editar promociones');
 
@@ -121,8 +125,8 @@ Route::middleware([
     Route::get('sales-report-by-date-pdf/{reportType}/{from}/{to}', [ExportController::class, 'exportPDF'])->name('sales-report-by-date-pdf')->middleware('can:Exportar reporte de ventas');
     Route::get('daily-sales-report-pdf/{reportType}', [ExportController::class, 'exportPDF'])->name('daily-sales-report-pdf')->middleware('can:Exportar reporte de ventas');
     /** GENERACION DE REPORTES DE VENTAS EN EXCEL */
-    Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportEXCEL'])->name('sales-report-by-date-excel')->middleware('can:Exportar reporte de ventas');
-    Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportEXCEL'])->name('daily-sales-report-excel')->middleware('can:Exportar reporte de ventas');
+    Route::get('sales-report-by-date-excel/{reportType}/{from}/{to}', [ExportController::class, 'exportExcel'])->name('sales-report-by-date-excel')->middleware('can:Exportar reporte de ventas');
+    Route::get('daily-sales-report-excel/{reportType}', [ExportController::class, 'exportExcel'])->name('daily-sales-report-excel')->middleware('can:Exportar reporte de ventas');
 
     /** GENERACION DE TICKET DE REPORTES DE VENTAS EN PDF */
     Route::get('ticket-sales-report-pdf/{reportType}/{from?}/{to?}', [ExportController::class, 'exportTicketPDF'])->name('ticket-sales-report-pdf')->middleware('can:Exportar reporte de ventas');

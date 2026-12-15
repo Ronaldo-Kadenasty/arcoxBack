@@ -5,9 +5,13 @@ namespace App\Http\Livewire\Promotions;
 use App\Models\Promotion;
 use App\Models\PromotionDetail;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class Promotions extends Component
 {
+    use WithPagination;
+
+    protected $paginationTheme = 'bootstrap';
 
     public $promotionDetails;
 
@@ -27,12 +31,6 @@ class Promotions extends Component
     }
 
     public function viewDetails($promotion_id) {
-        $this->promotionDetails = PromotionDetail::with(['product', 'promotionProducts'])->where('promotion_id', $promotion_id)->get();
-    }
-
-    public function changeStatus($promotion_id) {
-        $promotion = Promotion::find($promotion_id);
-        $promotion->status = $promotion->status == false ? true : false;
-        $promotion->update(); 
+        $this->promotionDetails = PromotionDetail::with(['product', 'promotionProducts.product', 'promotion'])->where('promotion_id', $promotion_id)->get();
     }
 }

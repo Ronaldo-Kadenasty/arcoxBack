@@ -29,10 +29,16 @@ class AddCategory extends Component
     }
 
     public function save() {
-        $this->validate([
+        $rules = [
             'name' => 'required',
             'description' => 'required',
-        ]);
+        ];
+
+        if (isset($this->image)) {
+            $rules['image'] = 'image|mimes:jpeg,png,jpg|max:1024';
+        }
+
+        $this->validate($rules);
         
         try {
             $category = new Category;
@@ -41,10 +47,6 @@ class AddCategory extends Component
             $category->description = $this->description;
 
             if(isset($this->image)) {
-                $this->validate([
-                    'image' => 'image|mimes:jpeg,png,jpg|max:500',
-                ]);
-
                 $file = $this->image;
                 $fileExtension = $file->getClientOriginalExtension();
                 $filename = date("Ymd-hisa.").$fileExtension;

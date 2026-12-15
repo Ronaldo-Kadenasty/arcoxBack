@@ -9,15 +9,19 @@ use Throwable;
 
 class EditProvider extends Component
 {
-    public $name, $category_id;
+    public $provider, $name, $category_id;
 
     protected $messages = [
         'name.required' => 'El nombre es requerido.',
         'category_id.required' => 'La categoria es requerida.',
+        'category_id.exists' => 'La categoría seleccionada no existe.',
     ];
 
     public function mount($provider_id) { 
         $this->provider = Provider::where('id', $provider_id)->first();
+        if (!$this->provider) {
+            abort(404);
+        }
         $this->name = $this->provider->name;
         $this->category_id = $this->provider->category_id;
     }
@@ -32,7 +36,7 @@ class EditProvider extends Component
     public function update() {
         $this->validate([
             'name' => 'required',
-            'category_id' => 'required',       
+            'category_id' => 'required|exists:categories,id',
         ]);
         
         try {

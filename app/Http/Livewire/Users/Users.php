@@ -14,8 +14,25 @@ class Users extends Component
 
     public $name, $role;
 
+    protected function authorizeRoleView(string $role): void
+    {
+        $map = [
+            'Client' => 'Ver clientes',
+            'Seller' => 'Ver vendedores',
+            'General Manager' => 'Ver gerentes',
+        ];
+        if (!isset($map[$role]) || !auth()->user()->can($map[$role])) {
+            abort(403, 'No tienes permiso para ver este listado.');
+        }
+    }
+
     public function mount($role) {
+        $this->authorizeRoleView($role);
         $this->role = $role;
+    }
+
+    public function updatingName() {
+        $this->resetPage();
     }
 
     public function render()
@@ -32,7 +49,27 @@ class Users extends Component
     }
 
     public function changeStatus($user_id) {
+        $map = [
+            'Client' => 'Editar clientes',
+            'Seller' => 'Editar vendedores',
+            'General Manager' => 'Editar gerentes',
+        ];
+        if (!isset($map[$this->role]) || !auth()->user()->can($map[$this->role])) {
+            $this->dispatchBrowserEvent('error', 'No tienes permiso para modificar el estado de este usuario');
+            return;
+        }
+
         $user = User::find($user_id);
+        if (!$user || !$user->hasRole($this->role)) {
+            $this->dispatchBrowserEvent('warning', 'Usuario no encontrado');
+            return;
+        }
+
+        if ($user->id === auth()->id()) {
+            $this->dispatchBrowserEvent('warning', 'No puedes bloquear tu propia cuenta');
+            return;
+        }
+
         $user->is_active = !$user->is_active;
         $user->update();
 
@@ -45,5 +82,6 @@ class Users extends Component
 
     public function resetFilters() {
         $this->reset('name');
+        $this->resetPage();
     }
 }

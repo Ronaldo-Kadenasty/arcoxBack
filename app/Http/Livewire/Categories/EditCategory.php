@@ -25,6 +25,9 @@ class EditCategory extends Component
 
     public function mount($category_id) { 
         $this->category = Category::where('id', $category_id)->first();
+        if (!$this->category) {
+            abort(404);
+        }
         $this->name = $this->category->name;
         $this->description = $this->category->description;
         $this->image = $this->category->image;
@@ -37,35 +40,36 @@ class EditCategory extends Component
     }
 
     public function update() {
-        $this->validate([
+        $rules = [
             'name' => 'required',
             'description' => 'required',
-        ]);
+        ];
+
+        if ($this->image != $this->category->image && isset($this->image) && !is_string($this->image)) {
+            $rules['image'] = 'image|mimes:jpeg,png,jpg|max:1024';
+        }
+
+        $this->validate($rules);
         
         try {
             $this->category->slug = Str::slug($this->name);
             $this->category->name = $this->name;
             $this->category->description = $this->description;
 
-            if($this->image != $this->category->image) { 
-                if(isset($this->image)) {
-                    $this->validate([
-                        'image' => 'image|mimes:jpeg,png,jpg|max:500',
-                    ]);
-                    $file = $this->image;
-                    $fileExtension = $file->getClientOriginalExtension();
-                    $filename = date("Ymd-hisa.").$fileExtension;
+            if($this->image != $this->category->image && isset($this->image) && !is_string($this->image)) { 
+                $file = $this->image;
+                $fileExtension = $file->getClientOriginalExtension();
+                $filename = date("Ymd-hisa.").$fileExtension;
 
-                    $this->image->storeAs('images_categories/', $filename);
-                    if($this->tempImg != null) {
-                        if(file_exists($this->tempImg)) {
-                            unlink($this->tempImg);
-                        }
+                $this->image->storeAs('images_categories/', $filename);
+                if($this->tempImg != null) {
+                    $oldPath = public_path($this->tempImg);
+                    if(file_exists($oldPath)) {
+                        @unlink($oldPath);
                     }
+                }
 
-                    $this->category->image = 'images_categories/'.$filename;
-                
-                }   
+                $this->category->image = 'images_categories/'.$filename;
             }
 
             $this->category->update();

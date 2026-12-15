@@ -32,6 +32,10 @@ class EditPromotion extends Component
         $this->gift_product_id = null;
 
         $this->type_promotion = Promotion::where('id',$this->promotion_id)->first();
+        if (!$this->type_promotion) {
+            abort(404);
+        }
+        $this->gift_product_id = [];
         switch ($this->type_promotion->code) {
             case 'DxC':
                 $this->dxc = true;
@@ -62,17 +66,23 @@ class EditPromotion extends Component
 
     public function add($i)
     {
-        $i = $i + 1;
-        if($this->pxqr && $i >= 2) {
+        if($this->pxqr && count($this->inputs) >= 1) {
             return $this->dispatchBrowserEvent('warning', 'Solo se puede regalar un producto en esta promoción');
         }
+        $i = $i + 1;
         $this->i = $i;
         array_push($this->inputs ,$i);
     }
 
-    public function remove($i)
+    public function remove($key)
     {
-        unset($this->inputs[$i]);
+        if (isset($this->inputs[$key])) {
+            $value = $this->inputs[$key];
+            unset($this->inputs[$key]);
+            if (is_array($this->gift_product_id)) {
+                unset($this->gift_product_id[$value]);
+            }
+        }
     }
 
 
@@ -80,26 +90,33 @@ class EditPromotion extends Component
     public function save() { 
         if($this->cxp) {
             $this->validate([
-                'amount' => 'required',
+                'amount' => 'required|numeric|gt:0',
             ]);
         }
 
         if($this->cpxp) {
             $this->validate([
-                'total_items' => 'required',
-                'product_id' => 'required',
+                'total_items' => 'required|integer|min:1',
+                'product_id' => 'required|exists:products,name',
             ]);
         }
 
         if($this->dxc) {
             $this->validate([
-                'discount_percentage' => 'required',
+                'discount_percentage' => 'required|numeric|min:0|max:100',
             ]);
         }
        
 
-        if($this->gift_product_id == null && $this->dxc == false) {
-            return $this->dispatchBrowserEvent('warning', 'Ingresa el producto a regalar');
+        if(!$this->dxc) {
+            if (empty($this->inputs)) {
+                return $this->dispatchBrowserEvent('warning', 'Ingresa al menos un producto a regalar');
+            }
+            $giftRules = [];
+            foreach ($this->inputs as $value) {
+                $giftRules["gift_product_id.{$value}"] = 'required|exists:products,name';
+            }
+            $this->validate($giftRules);
         } 
 
         DB::beginTransaction();
@@ -107,17 +124,20 @@ class EditPromotion extends Component
 
             $msj = 'Promoción agregada correctamente';
             if(!$this->dxc) {
-                $product = Product::where('name', $this->product_id)->first();
+                $product = $this->cpxp ? Product::where('name', $this->product_id)->first() : null;
                 $promotionDetail = PromotionDetail::create([
                     'status' => true,
                     'promotion_id' => $this->promotion_id,
-                    'product_id' => $this->cpxp ? $product->id : null,
+                    'product_id' => $product ? $product->id : null,
                     'amount' => $this->cxp ? $this->amount : null,
-                    'total_items' => $this->cpxp ? $this->total_items : null,
+                    'total_items' => $this->cpxp ? (int) $this->total_items : null,
                 ]);
 
-                foreach ($this->gift_product_id as $key => $value) {
-                    $gift_product = Product::where('name', $this->gift_product_id[$key])->first();
+                foreach ($this->inputs as $value) {
+                    $gift_product = Product::where('name', $this->gift_product_id[$value])->first();
+                    if (!$gift_product) {
+                        continue;
+                    }
                     PromotionProduct::create([
                         'promotion_detail_id' => $promotionDetail->id,
                         'product_id' => $gift_product->id,
@@ -132,7 +152,8 @@ class EditPromotion extends Component
             }
             DB::commit();
             $this->dispatchBrowserEvent('success', $msj);
-            $this->reset('product_id', 'gift_product_id', 'amount', 'total_items', 'i', 'inputs');
+            $this->reset('product_id', 'amount', 'total_items', 'i', 'inputs');
+            $this->gift_product_id = [];
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
@@ -148,9 +169,12 @@ class EditPromotion extends Component
 
     public function changeStatus($promotion_detail_id) {
         try {
-
             $promotionDetails = PromotionDetail::where('id',$promotion_detail_id)->first();
-            $promotionDetails->status = $promotionDetails->status == true ? false : true;
+            if (!$promotionDetails) {
+                $this->dispatchBrowserEvent('warning', 'Promoción no encontrada');
+                return;
+            }
+            $promotionDetails->status = !$promotionDetails->status;
             $promotionDetails->update();
             
             $this->dispatchBrowserEvent('success', 'Promoción actualizada correctamente');
@@ -166,9 +190,16 @@ class EditPromotion extends Component
     }
 
     public function deletePromotion($promotion_detail_id) {
+        if (!auth()->user()->can('Eliminar promociones')) {
+            $this->dispatchBrowserEvent('error', 'No tienes permiso para eliminar promociones');
+            return;
+        }
         try {
-
             $promotionDetails = PromotionDetail::where('id',$promotion_detail_id)->first();
+            if (!$promotionDetails) {
+                $this->dispatchBrowserEvent('warning', 'Promoción no encontrada');
+                return;
+            }
             $promotionDetails->delete();
             
             $this->dispatchBrowserEvent('success', 'Promoción eliminada correctamente');

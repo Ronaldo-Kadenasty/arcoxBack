@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Settings;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Throwable;
@@ -16,7 +17,7 @@ class Settings extends Component
     public $settings;
     // Reglas de validaciones para actualizar datos de las cuentas
     protected $rules = [
-        'settings.*.value' => 'required',
+        'settings.*.value' => 'required|numeric|min:0',
     ];
 
     public function mount() {
@@ -29,14 +30,23 @@ class Settings extends Component
     }
 
     public function update() {
-        $this->validate();
+        $rules = [];
+        foreach ($this->settings as $index => $setting) {
+            $rules["settings.{$index}.value"] = $setting->slug === 'descuento-sat'
+                ? 'required|numeric|min:0|max:100'
+                : 'required|numeric|min:0';
+        }
+        $this->validate($rules);
  
+        DB::beginTransaction();
         try {
             foreach ($this->settings as $setting) {
                 $setting->update();
             }
+            DB::commit();
             $this->dispatchBrowserEvent('success', 'Información actualizada');
-        }  catch (Throwable $th) {
+        } catch (Throwable $th) {
+            DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
             activity()->withProperties([
                 'key' => "Error al editar la configuración",
@@ -44,6 +54,6 @@ class Settings extends Component
                 'function' => "update",
                 'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
             ])->log("Error al editar la configuración"); 
-        };
+        }
     }
 }

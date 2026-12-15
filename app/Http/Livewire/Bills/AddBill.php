@@ -4,22 +4,20 @@ namespace App\Http\Livewire\Bills;
 
 use App\Models\Bill;
 use App\Models\ExpenseDetails;
+use App\Models\Udv;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Throwable;
 
 class AddBill extends Component
 {
-    public $concept, $description, $amount, $udv_id, $udv;
+    public $concept = [], $description = [], $amount = [], $udv_id, $udv;
     public $inputs = [], $i = 1;
 
-    // protected $messages = [
-    //     'concept.required' => 'El nombre es requerido.',
-    //     'description.required' => 'La descripción es requerida.',
-    //     'amount.required' => 'El monto es requerido.',
-    // ];
-
     public function mount($udv_id) {
+        if ($udv_id !== 'almacen' && !Udv::where('id', $udv_id)->exists()) {
+            abort(404);
+        }
         $this->udv_id = $udv_id;
     }   
 
@@ -36,17 +34,28 @@ class AddBill extends Component
         array_push($this->inputs ,$i);
     }
 
-    public function remove($i)
+    public function remove($key)
     {
-        unset($this->inputs[$i]);
+        if (isset($this->inputs[$key])) {
+            $value = $this->inputs[$key];
+            unset($this->inputs[$key]);
+            unset($this->concept[$value], $this->description[$value], $this->amount[$value]);
+        }
     }
 
     public function save() {
-        $this->validate([
-            'concept.*' => 'required',
-            'description.*' => 'required',
-            'amount.*' => 'required',
-        ]);
+        if (empty($this->inputs)) {
+            $this->dispatchBrowserEvent('warning', 'Agrega al menos un gasto antes de guardar');
+            return;
+        }
+
+        $rules = [];
+        foreach ($this->inputs as $value) {
+            $rules["concept.{$value}"] = 'required|string|max:255';
+            $rules["description.{$value}"] = 'required|string';
+            $rules["amount.{$value}"] = 'required|numeric|gt:0';
+        }
+        $this->validate($rules);
         
         DB::beginTransaction();
         try {
@@ -57,11 +66,11 @@ class AddBill extends Component
                 'udv_id' => $udvId,
             ]);
 
-            foreach ($this->concept as $key => $value) {
+            foreach ($this->inputs as $value) {
                 ExpenseDetails::create([
-                    'concept' => $this->concept[$key], 
-                    'description' => $this->description[$key],
-                    'amount' => $this->amount[$key],
+                    'concept' => $this->concept[$value], 
+                    'description' => $this->description[$value],
+                    'amount' => $this->amount[$value],
                     'bill_id' => $bill->id,
                 ]);
             }
@@ -71,6 +80,9 @@ class AddBill extends Component
             $bill->update();
 
             $this->inputs = [];
+            $this->concept = [];
+            $this->description = [];
+            $this->amount = [];
 
             DB::commit();
 

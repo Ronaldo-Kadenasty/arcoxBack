@@ -17,7 +17,7 @@
             </div>
             <div class="col-12 col-md-4">
                 <label for="amount">Costo</label>
-                <input wire:model="amount.{{ $value }}" type="number" class="@error('amount.'.$value) is-invalid @enderror form-control" placeholder="Costo">
+                <input wire:model="amount.{{ $value }}" type="number" step="0.01" min="0.01" class="@error('amount.'.$value) is-invalid @enderror form-control" placeholder="Costo">
                 @error('amount.'.$value)
                     <span class="invalid-feedback" role="alert">
                         <strong style="color:red!important">{{ $message }}</strong>

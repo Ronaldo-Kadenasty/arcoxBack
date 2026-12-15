@@ -31,7 +31,8 @@ class AddPromotion extends Component
 
     public function save() {
         $this->validate([
-            'code' => 'required',
+            'code' => 'required|unique:promotions,code',
+            'description' => 'required',
         ]);
 
         try {

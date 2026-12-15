@@ -10,8 +10,8 @@
                     <tr wire:key="setting-field-{{ $setting->id }}">
                         <td>{{ $setting->column_name }}</td>
                         <td> 
-                            <input wire:model.lazy="settings.{{ $index }}.value"  type="number" class="@error('settings.{{ $index }}.value') is-invalid @enderror form-control">
-                            @error('settings.{{ $index }}.value')
+                            <input wire:model.lazy="settings.{{ $index }}.value" type="number" step="0.01" min="0" class="@error('settings.'.$index.'.value') is-invalid @enderror form-control">
+                            @error('settings.'.$index.'.value')
                                 <span class="invalid-feedback" role="alert">
                                     <strong style="color:red!important">{{ $message }}</strong>
                                 </span>

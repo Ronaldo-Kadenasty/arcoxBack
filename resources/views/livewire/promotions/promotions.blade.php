@@ -65,7 +65,9 @@
                                     @if ($detail->promotion->code == 'CxP')
                                         Compra ${{ number_format($detail->amount,2) }}
                                     @elseif ($detail->promotion->code == 'CPxP')
-                                        Compra {{ $detail->total_items }} {{ $detail->product->name }}
+                                        Compra {{ $detail->total_items }} {{ $detail->product->name ?? 'Producto eliminado' }}
+                                    @elseif ($detail->promotion->code == 'PxQR')
+                                        Producto regalado por QR en UDV
                                     @endif
                                 </td>
                                 <td>
