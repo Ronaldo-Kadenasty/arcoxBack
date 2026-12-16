@@ -19,11 +19,17 @@ class UdvProducts extends Component
     public $total = 0;
     public $itemsQuantity = 0;
     public $pendingToLoad = 0;
+    public $pendingTotal = 0;
+    public $pendingSkus = 0;
     public $search = '';
+    public $productSearch = '';
+    public $scanQuantity = 1;
+    public $tableFilter = 'all';
+    public $lastTouchedProductId = null;
 
     public function mount($udv_id)
     {
-        $this->udv = Udv::with('products')->where('id', $udv_id)->first();
+        $this->udv = Udv::with('seller')->where('id', $udv_id)->first();
         if (!$this->udv) {
             abort(404);
         }
@@ -34,11 +40,15 @@ class UdvProducts extends Component
     public function loadItemsFromDatabase()
     {
         $this->udv->refresh();
-        $this->udv->load('products');
+        $this->udv->load('seller');
         $this->items = [];
 
         // Agrupar por old_product_id para no perder stock si existen filas duplicadas históricas
-        $grouped = $this->udv->products->groupBy('old_product_id');
+        $udvProducts = UdvProduct::where('udv_id', $this->udv->id)->get();
+        $grouped = $udvProducts->groupBy('old_product_id');
+        $masterProducts = Product::whereIn('id', $grouped->keys()->all())
+            ->get()
+            ->keyBy('id');
 
         foreach ($grouped as $oldProductId => $group) {
             $stockSum = (int) $group->sum('stock');
@@ -47,12 +57,17 @@ class UdvProducts extends Component
             }
 
             $latest = $group->sortByDesc('id')->first();
+            $master = $masterProducts->get($oldProductId);
+
             $this->items[$oldProductId] = [
                 'product_id' => (int) $oldProductId,
                 'name' => $latest->name,
                 'price' => (float) $latest->price,
                 'image' => $latest->image,
                 'barcode' => $latest->barcode,
+                'type' => $master ? $master->type : $latest->type,
+                'pieces_per_package' => (int) ($master ? $master->pieces_per_package : $latest->pieces_per_package),
+                'warehouse_stock' => $master ? $this->getWarehouseAvailable($master) : 0,
                 'udv_max_stock' => (int) $latest->udv_max_stock,
                 'initial_stock' => $stockSum,
                 'quantity' => $stockSum,
@@ -61,6 +76,7 @@ class UdvProducts extends Component
             ];
         }
 
+        $this->lastTouchedProductId = null;
         $this->recalculateTotals();
     }
 
@@ -69,16 +85,29 @@ class UdvProducts extends Component
         $total = 0;
         $qty = 0;
         $pending = 0;
+        $pendingTotal = 0;
+        $pendingSkus = 0;
 
         foreach ($this->items as $item) {
-            $total += ((float) $item['price']) * ((int) $item['quantity']);
-            $qty += (int) $item['quantity'];
-            $pending += (int) $item['to_load'];
+            $price = (float) $item['price'];
+            $itemQty = (int) $item['quantity'];
+            $toLoad = (int) $item['to_load'];
+
+            $total += $price * $itemQty;
+            $qty += $itemQty;
+            $pending += $toLoad;
+
+            if ($toLoad > 0) {
+                $pendingTotal += $price * $toLoad;
+                $pendingSkus++;
+            }
         }
 
         $this->total = $total;
         $this->itemsQuantity = $qty;
         $this->pendingToLoad = $pending;
+        $this->pendingTotal = $pendingTotal;
+        $this->pendingSkus = $pendingSkus;
     }
 
     protected function getWarehouseAvailable(Product $product): int
@@ -103,26 +132,173 @@ class UdvProducts extends Component
         return (int) ($udvProduct ? $udvProduct->udv_max_stock : $product->udv_max_stock);
     }
 
+    public function setTableFilter($filter)
+    {
+        if (in_array($filter, ['all', 'pending', 'low_stock'], true)) {
+            $this->tableFilter = $filter;
+        }
+    }
+
+    public function clearProductSearch()
+    {
+        $this->productSearch = '';
+    }
+
     public function render()
     {
-        $cart = collect($this->items)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
-        $products = Product::orderBy('name')->get();
+        // Refrescar stock real en almacén solo para los productos presentes en la tabla (1 consulta ligera)
+        if (!empty($this->items)) {
+            $warehouseMap = Product::whereIn('id', array_keys($this->items))
+                ->get(['id', 'type', 'stock', 'total_package', 'pieces_per_package'])
+                ->keyBy('id');
 
-        if ($this->search !== '') {
-            $term = $this->search;
-            $cart = $cart->filter(function ($item) use ($term) {
-                return stripos($item['name'], $term) !== false
-                    || stripos((string) $item['barcode'], $term) !== false;
+            foreach ($this->items as $productId => &$item) {
+                $master = $warehouseMap->get($productId);
+                if ($master) {
+                    $item['warehouse_stock'] = $this->getWarehouseAvailable($master);
+                    $item['type'] = $master->type;
+                    $item['pieces_per_package'] = (int) $master->pieces_per_package;
+                }
+            }
+            unset($item);
+        }
+
+        $allItems = collect($this->items)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
+
+        $counts = [
+            'all' => $allItems->count(),
+            'pending' => $allItems->filter(fn ($item) => (int) $item['to_load'] > 0)->count(),
+            'low_stock' => $allItems->filter(fn ($item) => (int) $item['udv_max_stock'] > 0 && (int) $item['quantity'] < (int) $item['udv_max_stock'])->count(),
+        ];
+
+        $cart = $allItems;
+
+        if ($this->tableFilter === 'pending') {
+            $cart = $cart->filter(fn ($item) => (int) $item['to_load'] > 0);
+        } elseif ($this->tableFilter === 'low_stock') {
+            $cart = $cart->filter(fn ($item) => (int) $item['udv_max_stock'] > 0 && (int) $item['quantity'] < (int) $item['udv_max_stock']);
+        }
+
+        $tableSearch = trim((string) $this->search);
+        if ($tableSearch !== '') {
+            $cart = $cart->filter(function ($item) use ($tableSearch) {
+                return stripos($item['name'], $tableSearch) !== false
+                    || stripos((string) $item['barcode'], $tableSearch) !== false;
             });
         }
 
-        return view('livewire.udvs.udv-products', compact('cart', 'products'));
+        // Búsqueda activa bajo demanda (máx. 10 resultados; evita cargar toda la tabla products en cada render)
+        $searchResults = collect();
+        $catalogTerm = trim((string) $this->productSearch);
+
+        if ($catalogTerm !== '') {
+            $like = '%' . $catalogTerm . '%';
+            $startsWith = $catalogTerm . '%';
+
+            $matches = Product::with('category')
+                ->where(function ($q) use ($like) {
+                    $q->where('name', 'like', $like)
+                        ->orWhere('barcode', 'like', $like)
+                        ->orWhereHas('category', function ($cq) use ($like) {
+                            $cq->where('name', 'like', $like);
+                        });
+                })
+                ->orderByRaw(
+                    'CASE WHEN barcode = ? THEN 0 WHEN name LIKE ? THEN 1 ELSE 2 END, name ASC',
+                    [$catalogTerm, $startsWith]
+                )
+                ->limit(10)
+                ->get();
+
+            $searchResults = $matches->map(function (Product $product) {
+                $inUdv = $this->items[$product->id] ?? null;
+
+                return [
+                    'id' => (int) $product->id,
+                    'name' => $product->name,
+                    'barcode' => $product->barcode,
+                    'price' => (float) $product->price,
+                    'image' => $product->image,
+                    'type' => $product->type,
+                    'pieces_per_package' => (int) $product->pieces_per_package,
+                    'category' => $product->category ? $product->category->name : null,
+                    'warehouse_stock' => $this->getWarehouseAvailable($product),
+                    'in_udv_qty' => $inUdv ? (int) $inUdv['quantity'] : 0,
+                    'udv_max_stock' => $inUdv ? (int) $inUdv['udv_max_stock'] : (int) $product->udv_max_stock,
+                ];
+            });
+        }
+
+        return view('livewire.udvs.udv-products', compact('cart', 'searchResults', 'counts'));
     }
 
-    public function ScanCode($code, $type, $cant = 1)
+    protected function addProductToLoad(Product $product, int $cant): bool
+    {
+        $cant = max(1, $cant);
+
+        if (isset($this->items[$product->id])) {
+            return $this->increaseQuantity($product->id, $cant);
+        }
+
+        $existingStock = $this->getExistingUdvStock($product->id);
+        $maxStock = $this->getMaxAllowedForUdv($product);
+        $targetQty = $existingStock + $cant;
+
+        if ($maxStock > 0 && $targetQty > $maxStock) {
+            $this->dispatchBrowserEvent('warning', 'El Stock máximo permitido de este producto es: ' . $maxStock);
+            return false;
+        }
+
+        $available = $this->getWarehouseAvailable($product);
+        if ($available < $cant) {
+            $this->dispatchBrowserEvent('warning', 'Stock insuficiente en almacén (disponible: ' . $available . ')');
+            return false;
+        }
+
+        $this->items[$product->id] = [
+            'product_id' => (int) $product->id,
+            'name' => $product->name,
+            'price' => (float) $product->price,
+            'image' => $product->image,
+            'barcode' => $product->barcode,
+            'type' => $product->type,
+            'pieces_per_package' => (int) $product->pieces_per_package,
+            'warehouse_stock' => $available,
+            'udv_max_stock' => $maxStock,
+            'initial_stock' => $existingStock,
+            'quantity' => $targetQty,
+            'to_load' => $cant,
+            'is_existing' => $existingStock > 0,
+        ];
+
+        $this->lastTouchedProductId = (int) $product->id;
+        $this->recalculateTotals();
+        $this->dispatchBrowserEvent('success', 'Producto agregado para cargar (+' . $cant . ')');
+        return true;
+    }
+
+    public function selectProduct($productId, $cant = null)
+    {
+        $qty = $cant !== null ? max(1, (int) $cant) : max(1, (int) $this->scanQuantity);
+        $product = Product::find($productId);
+
+        if (!$product) {
+            $this->dispatchBrowserEvent('warning', 'El producto no está registrado');
+            return;
+        }
+
+        $added = $this->addProductToLoad($product, $qty);
+        if ($added) {
+            $this->productSearch = '';
+            $this->scanQuantity = 1;
+            $this->dispatchBrowserEvent('focusActiveSearch');
+        }
+    }
+
+    public function ScanCode($code, $type = 'code', $cant = null)
     {
         $this->dispatchBrowserEvent('resetCodeUdvInput');
-        $cant = max(1, (int) $cant);
+        $qty = $cant !== null ? max(1, (int) $cant) : max(1, (int) $this->scanQuantity);
         $code = trim((string) $code);
 
         if ($code === '') {
@@ -138,41 +314,10 @@ class UdvProducts extends Component
             return;
         }
 
-        if (isset($this->items[$product->id])) {
-            $this->increaseQuantity($product->id, $cant);
-            return;
+        $added = $this->addProductToLoad($product, $qty);
+        if ($added) {
+            $this->scanQuantity = 1;
         }
-
-        $existingStock = $this->getExistingUdvStock($product->id);
-        $maxStock = $this->getMaxAllowedForUdv($product);
-        $targetQty = $existingStock + $cant;
-
-        if ($maxStock > 0 && $targetQty > $maxStock) {
-            $this->dispatchBrowserEvent('warning', 'El Stock máximo permitido de este producto es: ' . $maxStock);
-            return;
-        }
-
-        $available = $this->getWarehouseAvailable($product);
-        if ($available < $cant) {
-            $this->dispatchBrowserEvent('warning', 'Stock insuficiente en almacén (disponible: ' . $available . ')');
-            return;
-        }
-
-        $this->items[$product->id] = [
-            'product_id' => (int) $product->id,
-            'name' => $product->name,
-            'price' => (float) $product->price,
-            'image' => $product->image,
-            'barcode' => $product->barcode,
-            'udv_max_stock' => $maxStock,
-            'initial_stock' => $existingStock,
-            'quantity' => $targetQty,
-            'to_load' => $cant,
-            'is_existing' => $existingStock > 0,
-        ];
-
-        $this->recalculateTotals();
-        $this->dispatchBrowserEvent('success', 'Producto agregado para cargar');
     }
 
     public function increaseQuantity($productId, $cant = 1)
@@ -182,7 +327,7 @@ class UdvProducts extends Component
 
         if (!$product || !isset($this->items[$productId])) {
             $this->dispatchBrowserEvent('error', 'Producto no encontrado');
-            return;
+            return false;
         }
 
         $item = $this->items[$productId];
@@ -192,19 +337,70 @@ class UdvProducts extends Component
 
         if ($maxStock > 0 && $newQty > $maxStock) {
             $this->dispatchBrowserEvent('warning', 'El Stock máximo permitido de este producto es: ' . $maxStock);
-            return;
+            return false;
         }
 
         $available = $this->getWarehouseAvailable($product);
         if ($available < $newToLoad) {
             $this->dispatchBrowserEvent('warning', 'Stock insuficiente en almacén (disponible: ' . $available . ')');
-            return;
+            return false;
         }
 
         $this->items[$productId]['quantity'] = $newQty;
         $this->items[$productId]['to_load'] = $newToLoad;
+        $this->items[$productId]['warehouse_stock'] = $available;
+        $this->lastTouchedProductId = (int) $productId;
         $this->recalculateTotals();
         $this->dispatchBrowserEvent('success', 'Cantidad actualizada');
+        return true;
+    }
+
+    public function fillToMaxStock($productId)
+    {
+        $product = Product::find($productId);
+
+        if (!$product || !isset($this->items[$productId])) {
+            $this->dispatchBrowserEvent('error', 'Producto no encontrado');
+            return;
+        }
+
+        $item = $this->items[$productId];
+        $maxStock = (int) $item['udv_max_stock'];
+        $currentQty = (int) $item['quantity'];
+        $initialStock = (int) $item['initial_stock'];
+
+        if ($maxStock <= 0) {
+            $this->dispatchBrowserEvent('warning', 'Define primero un Max. Stock válido para este producto');
+            return;
+        }
+
+        if ($currentQty >= $maxStock) {
+            $this->dispatchBrowserEvent('warning', 'Este producto ya alcanzó su Max. Stock (' . $maxStock . ')');
+            return;
+        }
+
+        $available = $this->getWarehouseAvailable($product);
+        $maxPossibleQty = $initialStock + $available;
+
+        if ($maxPossibleQty <= $currentQty) {
+            $this->dispatchBrowserEvent('warning', 'Stock insuficiente en almacén (disponible: ' . $available . ')');
+            return;
+        }
+
+        $targetQty = min($maxStock, $maxPossibleQty);
+        $addedNow = $targetQty - $currentQty;
+
+        $this->items[$productId]['quantity'] = $targetQty;
+        $this->items[$productId]['to_load'] = $targetQty - $initialStock;
+        $this->items[$productId]['warehouse_stock'] = $available;
+        $this->lastTouchedProductId = (int) $productId;
+        $this->recalculateTotals();
+
+        if ($targetQty < $maxStock) {
+            $this->dispatchBrowserEvent('warning', 'Se cargó el máximo disponible en almacén (+' . $addedNow . '; quedó en ' . $targetQty . '/' . $maxStock . ')');
+        } else {
+            $this->dispatchBrowserEvent('success', 'Completado al Max. Stock (' . $maxStock . ')');
+        }
     }
 
     public function updateQuantity($productId, $cant = 1)
@@ -249,6 +445,8 @@ class UdvProducts extends Component
 
         $this->items[$productId]['quantity'] = $newQty;
         $this->items[$productId]['to_load'] = $newToLoad;
+        $this->items[$productId]['warehouse_stock'] = $available;
+        $this->lastTouchedProductId = (int) $productId;
         $this->recalculateTotals();
         $this->dispatchBrowserEvent('success', 'Cantidad actualizada');
     }
@@ -276,6 +474,7 @@ class UdvProducts extends Component
 
         $this->items[$productId]['quantity'] = $newQty;
         $this->items[$productId]['to_load'] = $newQty - (int) $item['initial_stock'];
+        $this->lastTouchedProductId = (int) $productId;
         $this->recalculateTotals();
         $this->dispatchBrowserEvent('success', 'Cantidad actualizada');
     }
@@ -292,6 +491,7 @@ class UdvProducts extends Component
             if ($item['to_load'] > 0) {
                 $this->items[$productId]['quantity'] = $item['initial_stock'];
                 $this->items[$productId]['to_load'] = 0;
+                $this->lastTouchedProductId = (int) $productId;
                 $this->recalculateTotals();
                 $this->dispatchBrowserEvent('success', 'Se canceló la carga pendiente de este producto');
             } else {
