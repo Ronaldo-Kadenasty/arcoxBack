@@ -4,6 +4,38 @@ Registro cronológico de funcionalidades, correcciones de bugs y mejoras de arqu
 
 ---
 
+## [2026-12-16] — Mejoras Operativas y Correcciones en Carga UDV, Punto de Venta y Almacén
+
+### Carga a UDV (`/udv-products/{udv_id}`)
+- **Buscador activo en vivo (reemplaza `<datalist>`):** consulta top-10 por nombre, código o categoría (eliminando `Product::get()` en cada clic), con navegación por teclado (`↑`/`↓`/`Enter`/`Esc`), presentación, stock en almacén y stock actual en UDV.
+- **Botón `↑ Max` y filtros rápidos:** relleno automático hasta `udv_max_stock` respetando stock real en almacén, pestañas `Todos / Por cargar / Bajo stock`, resaltado de `Reciente` y acciones contextuales (`Quitar` / `Deshacer` / candado).
+- **Layout `sticky`:** barra superior fija con info de UDV + vendedor + escáner/buscador, barra de filtrado de tabla fija debajo, panel lateral `RESUMEN DE STOCK` fijo al hacer scroll y botón flotante para volver arriba.
+
+### Punto de Venta (`/sales`)
+- **Corrección de bugs críticos (`Sales.php`, vistas parciales y `public/js/scan.js`):**
+  - Eliminado doble escaneo USB (`scan.js` ignora escaneos globales cuando el foco ya está en un campo de entrada).
+  - Revocación automática de promociones (`CPxP`/`CxP`) y retiro de regalos cuando el carrito deja de cumplir condiciones (`revalidateAppliedPromotions`), evitando descuentos fantasma.
+  - Validación combinada de stock **Pieza + Paquete** en tiempo real en todas las operaciones del carrito.
+  - Sincronización en vivo de `efectivo`, `discount_for_purchase_quantity`, `total_discount` y `change` (`updatedEfectivo`, `updatedDiscountForPurchaseQuantity`).
+  - Desactivada la llamada forzosa a `WindowsPrintConnector("ECMP2")` en servidores Linux (solo se ejecuta en Windows si se define `POS_WINDOWS_PRINTER`), eliminado listener muerto de prueba en `sales.blade.php`, y persistencia de `date` y `sale_code` (`POS-...`).
+  - Aislamiento de carrito por usuario (`Cart::session('pos_user_...')`), `mount()` silencioso, eager loading null-safe en promociones, buscador de cliente por teléfono limpio, y reemplazo de `<datalist>` por buscador activo con barra y panel `sticky`.
+
+### Módulo de Almacén (`/products`, `/load-product_inventory`, `/add-product`, `/edit-product`, `/losses/{id}`)
+- **Listado de Almacén (`/products`):**
+  - Tabla compacta de **6 columnas sin scroll horizontal**, mostrando stock `En UDVs`, margen real y alerta `Bajo costo`.
+  - **Scroll infinito automático** (30 en 30 con `IntersectionObserver`, `Ver todos`, botón `↑` y optimización SQL `withSum('losses', 'loss')`).
+  - Búsqueda por nombre o código de barras, filtros por Proveedor, Presentación y Ordenamiento, contadores clicables (`Todos`, `Sin stock`, `Stock bajo ≤ 10`), panel de filtros y `<thead>` `sticky`.
+  - **Protección contra borrado en cascada:** `deleteProduct()` bloquea la eliminación si el producto (o su paquete vinculado) tiene ventas registradas en `sale_details`.
+- **Cargar Inventario (`/load-product_inventory`):**
+  - Buscador activo en vivo, costo de factura obligatorio con `last_price` como sugerencia en `placeholder` + neto estimado con flete prorrateado, decimales (`step="0.01"`), sincronización completa **Pieza → Paquete** (`stock`, `total_package`, `net_cost`, `price`, `provider_id`, `last_price`), carrito aislado por usuario y barra/resumen `sticky`.
+- **Crear y Editar Producto (`/add-product`, `/edit-product`):**
+  - Buscador activo de piezas disponibles (sin paquete vinculado) y bloqueo contra paquetes duplicados; sincronización inicial de `total_package` en la pieza padre.
+  - En edición: etiqueta clara `Cantidad (piezas en almacén)` con equivalencia automática en paquetes, vista previa de imagen actual y guía informativa de precio sugerido.
+- **Mermas (`/losses/{product_id}`):**
+  - Búsqueda en UDV por `old_product_id` con `lockForUpdate()` (inmune a cambios de barcode y duplicados históricos), `abort(404)`, `WithPagination` Bootstrap, protección contra división por cero, visualización en vivo del stock en almacén y UDV seleccionada.
+
+---
+
 ## [2026-12-15] — Reportes Avanzados (Feature Flags) y Corrección Integral de Bugs
 
 ### Nuevas Funcionalidades

@@ -7,9 +7,9 @@ use App\Models\Product;
 use App\Models\Providers;
 use Livewire\Component;
 use Darryldecode\Cart\Facades\CartFacade as Cart;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Throwable;
-
 
 class LoadProductInventory extends Component
 {
@@ -23,65 +23,184 @@ class LoadProductInventory extends Component
         'bills.min' => 'El costo del flete no puede ser negativo.',
     ];
 
-    public $total, $itemsQuantity, $bills, $provider_id;
+    public $total = 0;
+    public $itemsQuantity = 0;
+    public $bills = 0;
+    public $provider_id = '';
+    public $productSearch = '';
+    public $scanQuantity = 1;
+
+    protected function cart()
+    {
+        return Cart::session('load_inv_user_' . (Auth::id() ?? 'guest'));
+    }
 
     public function mount()
     {
-        $this->clearCart();
+        $this->resetLoadState(true);
+    }
+
+    protected function resetLoadState(bool $resetForm = false)
+    {
+        $this->cart()->clear();
         $this->total = 0;
         $this->itemsQuantity = 0;
+        $this->productSearch = '';
+        $this->scanQuantity = 1;
+
+        if ($resetForm) {
+            $this->bills = 0;
+            $this->provider_id = '';
+        }
+    }
+
+    protected function recalculateCartTotals()
+    {
+        $this->total = (float) $this->cart()->getTotal();
+        $this->itemsQuantity = (int) $this->cart()->getTotalQuantity();
+    }
+
+    public function clearProductSearch()
+    {
+        $this->productSearch = '';
     }
 
     public function render()
     {
-        $providers = Providers::all();
-        $cart = Cart::getContent()->sortBy('name');
-        $products = Product::get();
-        return view('livewire.products.load-product-inventory', compact('cart', 'providers', 'products'));
+        $providers = Providers::orderBy('name')->get();
+        $cart = $this->cart()->getContent()->sortBy('name');
+
+        $missingCostCount = $cart->filter(fn ($item) => (float) $item->price <= 0)->count();
+        $freightValue = is_numeric($this->bills) && (float) $this->bills > 0 ? (float) $this->bills : 0.0;
+        $grandTotal = round($this->total + $freightValue, 2);
+
+        // Búsqueda activa bajo demanda (máx. 10 resultados)
+        $searchResults = collect();
+        $term = trim((string) $this->productSearch);
+
+        if ($term !== '') {
+            $like = '%' . $term . '%';
+            $startsWith = $term . '%';
+
+            $matches = Product::with('category')
+                ->where(function ($q) use ($like) {
+                    $q->where('name', 'like', $like)
+                        ->orWhere('barcode', 'like', $like)
+                        ->orWhereHas('category', function ($cq) use ($like) {
+                            $cq->where('name', 'like', $like);
+                        });
+                })
+                ->orderByRaw(
+                    'CASE WHEN barcode = ? THEN 0 WHEN name LIKE ? THEN 1 ELSE 2 END, name ASC',
+                    [$term, $startsWith]
+                )
+                ->limit(10)
+                ->get();
+
+            $searchResults = $matches->map(function (Product $product) {
+                $currentStock = $product->type == 'Paquete' ? (int) $product->total_package : (int) $product->stock;
+                $inCart = $this->cart()->get($product->id);
+
+                return [
+                    'id' => (int) $product->id,
+                    'name' => $product->name,
+                    'barcode' => $product->barcode,
+                    'last_price' => (float) $product->last_price,
+                    'price' => (float) $product->price,
+                    'image' => $product->image,
+                    'type' => $product->type,
+                    'pieces_per_package' => (int) $product->pieces_per_package,
+                    'category' => $product->category ? $product->category->name : null,
+                    'current_stock' => $currentStock,
+                    'in_cart_qty' => $inCart ? (int) $inCart->quantity : 0,
+                ];
+            });
+        }
+
+        return view('livewire.products.load-product-inventory', compact(
+            'cart',
+            'providers',
+            'searchResults',
+            'missingCostCount',
+            'freightValue',
+            'grandTotal'
+        ));
     }
 
-    public function ScanCode($code, $type, $cant = 1)
+    protected function buildAttributes(Product $product): array
+    {
+        return [
+            'image' => $product->image,
+            'barcode' => $product->barcode,
+            'type' => $product->type,
+            'pieces_per_package' => (int) $product->pieces_per_package,
+            'last_price' => (float) $product->last_price,
+            'current_stock' => $product->type == 'Paquete' ? (int) $product->total_package : (int) $product->stock,
+            'profit_percentage' => (float) $product->profit_percentage,
+        ];
+    }
+
+    protected function addProductToLoad(Product $product, int $cant)
+    {
+        $cant = max(1, $cant);
+
+        if ($this->InCart($product->id)) {
+            $cartItem = $this->cart()->get($product->id);
+            $this->increaseQuantity($product->id, $cartItem->price, $cant);
+            return;
+        }
+
+        // Entra con costo 0 para obligar a capturar el costo real de factura (last_price va como placeholder)
+        $this->cart()->add($product->id, $product->name, 0, $cant, $this->buildAttributes($product));
+
+        $this->recalculateCartTotals();
+        $this->dispatchBrowserEvent('success', 'Producto agregado');
+    }
+
+    public function selectProduct($productId, $cant = null)
+    {
+        $qty = $cant !== null ? max(1, (int) $cant) : max(1, (int) $this->scanQuantity);
+        $product = Product::find($productId);
+
+        if (!$product) {
+            $this->dispatchBrowserEvent('warning', 'El producto no está registrado, regístrelo primero');
+            return;
+        }
+
+        $this->addProductToLoad($product, $qty);
+        $this->productSearch = '';
+        $this->scanQuantity = 1;
+        $this->dispatchBrowserEvent('focusInvSearch');
+    }
+
+    public function ScanCode($code, $type = 'code', $cant = null)
     {
         $this->dispatchBrowserEvent('resetCodeLoadProductInventory');
-        $product = null;
-        if ($type == 'code') {
-            $product = Product::where('barcode', $code)->first();
-        } else {
-            $product = Product::where('name', $code)->first();
+        $code = trim((string) $code);
+        if ($code === '') {
+            return;
         }
 
-        if ($product == null || empty($product)) {
-            $this->dispatchBrowserEvent('warning', 'El producto no esta registrado, registrelo');
-        } else {
-            if ($this->InCart($product->id)) {
-                $cart = Cart::get($product->id);
-                $this->increaseQuantity($product->id, $cart->price, $cant);
-                return;
-            }
+        $qty = $cant !== null ? max(1, (int) $cant) : max(1, (int) $this->scanQuantity);
+        $product = $type == 'code'
+            ? Product::where('barcode', $code)->first()
+            : Product::where('name', $code)->first();
 
-            Cart::add($product->id, $product->name, 0, max(1, (int) $cant), array(
-                'image' => $product->image,
-            ));
-
-            $this->total = Cart::getTotal();
-            $this->itemsQuantity = Cart::getTotalQuantity();
-
-            $this->dispatchBrowserEvent('success', 'Producto agregado');
+        if (!$product) {
+            $this->dispatchBrowserEvent('warning', 'El producto no está registrado, regístrelo primero');
+            return;
         }
+
+        $this->addProductToLoad($product, $qty);
+        $this->scanQuantity = 1;
     }
 
     public function InCart($productId)
     {
-        $exist = Cart::get($productId);
-
-        if ($exist) {
-            return true;
-        } else {
-            return false;
-        }
+        return (bool) $this->cart()->get($productId);
     }
 
-    public function increaseQuantity($productId, $price, $cant = 1)
+    public function increaseQuantity($productId, $price = null, $cant = 1)
     {
         $product = Product::find($productId);
         if (!$product) {
@@ -89,106 +208,107 @@ class LoadProductInventory extends Component
             return;
         }
 
-        $exist = Cart::get($productId);
+        $exist = $this->cart()->get($productId);
         $title = $exist ? 'Cantidad actualizada' : 'Producto agregado';
+        $unitPrice = $price !== null ? (float) $price : ($exist ? (float) $exist->price : 0.0);
 
-        Cart::add($product->id, $product->name, (float) $price, max(1, (int) $cant), array(
-            'image' => $product->image,
-        ));
+        $this->cart()->add($product->id, $product->name, $unitPrice, max(1, (int) $cant), $this->buildAttributes($product));
 
-        $this->total = Cart::getTotal();
-        $this->itemsQuantity = Cart::getTotalQuantity();
-
+        $this->recalculateCartTotals();
         $this->dispatchBrowserEvent('success', $title);
     }
 
     public function updatePrice($productId, $cost)
     {
         $product = Product::find($productId);
-        $exist = Cart::get($productId);
+        $exist = $this->cart()->get($productId);
 
         if (!$product || !$exist) {
             return;
         }
 
-        if ($cost === '' || !is_numeric($cost) || (float) $cost < 0) {
-            $this->dispatchBrowserEvent('warning', 'Ingresa un costo numérico válido (mayor o igual a 0)');
+        if ($cost === '' || $cost === null) {
+            $this->cart()->update($product->id, ['price' => 0]);
+            $this->recalculateCartTotals();
             return;
         }
 
-        Cart::update($product->id, array(
-            'price' => (float) $cost,
-        ));
+        if (!is_numeric($cost) || (float) $cost < 0) {
+            $this->dispatchBrowserEvent('warning', 'Ingresa un costo numérico válido (mayor o igual a 0)');
+            $this->dispatchBrowserEvent('syncInvCostInput', [
+                'id' => (int) $productId,
+                'cost' => (float) $exist->price > 0 ? (float) $exist->price : '',
+            ]);
+            return;
+        }
 
-        $this->total = Cart::getTotal();
-        $this->itemsQuantity = Cart::getTotalQuantity();
+        $this->cart()->update($product->id, [
+            'price' => round((float) $cost, 2),
+        ]);
 
-        $this->dispatchBrowserEvent('success', 'Precio actualizado');
+        $this->recalculateCartTotals();
+        $this->dispatchBrowserEvent('success', 'Costo actualizado');
     }
 
-    public function updateQuantity($productId, $price, $cant = 1)
+    public function updateQuantity($productId, $price = null, $cant = 1)
     {
         $product = Product::find($productId);
         if (!$product) {
             return;
         }
 
-        $exist = Cart::get($productId);
+        $exist = $this->cart()->get($productId);
         $title = $exist ? 'Cantidad actualizada' : 'Producto agregado';
+        $unitPrice = $price !== null ? (float) $price : ($exist ? (float) $exist->price : 0.0);
         $qty = (int) $cant;
 
-        $this->removeItem($productId);
+        $this->cart()->remove($productId);
 
         if ($qty > 0) {
-            Cart::add($product->id, $product->name, (float) $price, $qty, array(
-                'image' => $product->image,
-            ));
-            $this->total = Cart::getTotal();
-            $this->itemsQuantity = Cart::getTotalQuantity();
-
+            $this->cart()->add($product->id, $product->name, $unitPrice, $qty, $this->buildAttributes($product));
+            $this->recalculateCartTotals();
             $this->dispatchBrowserEvent('success', $title);
+        } else {
+            $this->recalculateCartTotals();
+            $this->dispatchBrowserEvent('success', 'Producto eliminado');
         }
     }
 
     public function removeItem($productId)
     {
-        Cart::remove($productId);
-        $this->total = Cart::getTotal();
-        $this->itemsQuantity = Cart::getTotalQuantity();
+        $this->cart()->remove($productId);
+        $this->recalculateCartTotals();
         $this->dispatchBrowserEvent('success', 'Producto eliminado');
     }
 
-    public function decreaseQuantity($productId, $price)
+    public function decreaseQuantity($productId, $price = null)
     {
-        $item = Cart::get($productId);
+        $item = $this->cart()->get($productId);
         $product = Product::find($productId);
 
         if (!$item || !$product) {
             return;
         }
 
-        Cart::remove($productId);
+        $unitPrice = $price !== null ? (float) $price : (float) $item->price;
+        $this->cart()->remove($productId);
 
         $newQuantity = ((int) $item->quantity) - 1;
 
         if ($newQuantity > 0) {
-            Cart::add($item->id, $item->name, (float) $price, $newQuantity, array(
-                'image' => $product->image,
-            ));
+            $this->cart()->add($item->id, $item->name, $unitPrice, $newQuantity, $this->buildAttributes($product));
+            $this->recalculateCartTotals();
+            $this->dispatchBrowserEvent('success', 'Cantidad actualizada');
+        } else {
+            $this->recalculateCartTotals();
+            $this->dispatchBrowserEvent('success', 'Producto eliminado');
         }
-
-        $this->total = Cart::getTotal();
-        $this->itemsQuantity = Cart::getTotalQuantity();
-        $this->dispatchBrowserEvent('success', 'Cantidad actualizada');
     }
 
     public function clearCart()
     {
-        Cart::clear();
-        $this->total = 0;
-        $this->itemsQuantity = 0;
-
-        $this->dispatchBrowserEvent('success', 'Carrito vacio');
+        $this->resetLoadState(false);
+        $this->dispatchBrowserEvent('success', 'Carga cancelada');
     }
 
     public function loadInventory()
@@ -198,13 +318,14 @@ class LoadProductInventory extends Component
             'bills' => 'required|numeric|min:0',
         ]);
 
-        $items = Cart::getContent();
+        $items = $this->cart()->getContent();
+        $this->recalculateCartTotals();
+
         if ($items->isEmpty() || $this->total <= 0) {
             $this->dispatchBrowserEvent('warning', 'Agrega productos con costo mayor a $0 para cargar');
             return;
         }
 
-        // Validar que ningún producto del carrito quede con precio <= 0
         foreach ($items as $item) {
             if ((float) $item->price <= 0) {
                 $this->dispatchBrowserEvent('warning', 'Ingresa un costo mayor a $0 para: ' . $item->name);
@@ -215,6 +336,8 @@ class LoadProductInventory extends Component
         DB::beginTransaction();
 
         try {
+            $freightTotal = (float) $this->bills;
+
             foreach ($items as $item) {
                 $product = Product::with(['piece', 'package'])->lockForUpdate()->find($item->id);
                 if (!$product) {
@@ -239,9 +362,9 @@ class LoadProductInventory extends Component
 
                 $precio_total_producto = $unitPrice * $qty;
                 $porcentage_de_flete = ($precio_total_producto * 100) / (float) $this->total;
-                $costo_de_flete = ((float) $this->bills * $porcentage_de_flete) / 100;
-                $costo_neto_producto = ($precio_total_producto + $costo_de_flete) / $piezas_totales;
-                $precio_calculado = (($costo_neto_producto * (float) $product->profit_percentage) / 100) + $costo_neto_producto;
+                $costo_de_flete = ($freightTotal * $porcentage_de_flete) / 100;
+                $costo_neto_pieza = ($precio_total_producto + $costo_de_flete) / $piezas_totales;
+                $precio_calculado = (($costo_neto_pieza * (float) $product->profit_percentage) / 100) + $costo_neto_pieza;
 
                 $newStock = (int) $product->stock + $piezas_totales;
                 $product->stock = $newStock;
@@ -250,10 +373,10 @@ class LoadProductInventory extends Component
 
                 if ($product->type == 'Paquete') {
                     $piecesPerPkg = (int) $product->pieces_per_package;
-                    $product->net_cost = $costo_neto_producto * $piecesPerPkg;
+                    $product->net_cost = round($costo_neto_pieza * $piecesPerPkg, 2);
                     $precio_paquete = $precio_calculado * $piecesPerPkg;
 
-                    if ($product->price < $precio_paquete) {
+                    if ((float) $product->price < $precio_paquete) {
                         $product->price = ceil($precio_paquete);
                     }
 
@@ -263,9 +386,11 @@ class LoadProductInventory extends Component
                     if ($product->piece) {
                         $piece = Product::lockForUpdate()->find($product->piece_id);
                         if ($piece) {
-                            $piece->net_cost = $costo_neto_producto;
-                            if ($piece->price < $precio_calculado) {
-                                $piece->price = ceil($precio_calculado);
+                            $pieceProfit = (float) ($piece->profit_percentage ?: $product->profit_percentage);
+                            $pieceCalcPrice = (($costo_neto_pieza * $pieceProfit) / 100) + $costo_neto_pieza;
+                            $piece->net_cost = round($costo_neto_pieza, 2);
+                            if ((float) $piece->price < $pieceCalcPrice) {
+                                $piece->price = ceil($pieceCalcPrice);
                             }
                             $piece->stock = $newStock;
                             $piece->total_package = $newTotalPackage;
@@ -275,32 +400,43 @@ class LoadProductInventory extends Component
                         }
                     }
                 } else {
-                    // Pieza suelta: NO sumar doble y usar pieces_per_package real del paquete vinculado
+                    $product->net_cost = round($costo_neto_pieza, 2);
+                    if ((float) $product->price < $precio_calculado) {
+                        $product->price = ceil($precio_calculado);
+                    }
+
+                    // Pieza con paquete vinculado: sincronizar stock, total_package, costo neto, precio y proveedor
                     if ($product->package && $product->package->pieces_per_package > 0) {
-                        $total_package = (int) floor($newStock / (int) $product->package->pieces_per_package);
+                        $piecesPerPkg = (int) $product->package->pieces_per_package;
+                        $total_package = (int) floor($newStock / $piecesPerPkg);
                         $product->total_package = $total_package;
 
                         $pkg = Product::lockForUpdate()->find($product->package->id);
                         if ($pkg) {
+                            $pkgNetCost = round($costo_neto_pieza * $piecesPerPkg, 2);
+                            $pkgProfit = (float) ($pkg->profit_percentage ?: $product->profit_percentage);
+                            $pkgCalcPrice = (($pkgNetCost * $pkgProfit) / 100) + $pkgNetCost;
+
                             $pkg->stock = $newStock;
                             $pkg->total_package = $total_package;
+                            $pkg->net_cost = $pkgNetCost;
+                            $pkg->provider_id = $this->provider_id;
+                            $pkg->last_price = round($unitPrice * $piecesPerPkg, 2);
+                            if ((float) $pkg->price < $pkgCalcPrice) {
+                                $pkg->price = ceil($pkgCalcPrice);
+                            }
                             $pkg->save();
                         }
-                    }
-
-                    $product->net_cost = $costo_neto_producto;
-                    if ($product->price < $precio_calculado) {
-                        $product->price = ceil($precio_calculado);
                     }
                 }
 
                 $product->save();
 
                 CargoDetail::create([
-                    'total_expense' => $this->bills,
-                    'partial_expense' => $costo_de_flete,
-                    'expense_percentage' => $porcentage_de_flete,
-                    'total' => ($qty * $product->net_cost),
+                    'total_expense' => $freightTotal,
+                    'partial_expense' => round($costo_de_flete, 2),
+                    'expense_percentage' => round($porcentage_de_flete, 2),
+                    'total' => round($qty * (float) $product->net_cost, 2),
                     'items' => $qty,
                     'product_id' => $product->id,
                     'udv_id' => null,
@@ -308,18 +444,19 @@ class LoadProductInventory extends Component
                 ]);
             }
 
-
             DB::commit();
 
-            Cart::clear();
-            $this->total = Cart::getTotal();
-            $this->itemsQuantity = Cart::getTotalQuantity();
-            $this->dispatchBrowserEvent('success', 'Carga registrada con exito');
-            return redirect(request()->header('Referer'));
-            // $this->dispatchBrowserEvent('print-ticket', ['saleId' => $sale->id]);
+            $this->resetLoadState(true);
+            $this->dispatchBrowserEvent('success', 'Carga al almacén registrada con éxito');
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
+            activity()->withProperties([
+                'key' => "Error al cargar inventario al almacén",
+                'component' => 'app\Http\Livewire\Products\LoadProductInventory.php',
+                'function' => "loadInventory",
+                'error' => $th->getMessage() . ' - Linea ' . $th->getLine()
+            ])->log("Error al cargar inventario al almacén");
         }
     }
 }

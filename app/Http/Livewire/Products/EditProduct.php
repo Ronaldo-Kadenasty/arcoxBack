@@ -4,7 +4,6 @@ namespace App\Http\Livewire\Products;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Providers as Provider;
 use App\Models\UdvProduct;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -25,23 +24,24 @@ class EditProduct extends Component
         'stock.required' => 'La cantidad es requerida.',
         'stock.integer' => 'La cantidad debe ser un número entero.',
         'stock.min' => 'La cantidad no puede ser negativa.',
-        'barcode.required' => 'La código de barras es requerido.',
-        'barcode.unique' => 'La código de barras ya existe.',
+        'barcode.required' => 'El código de barras es requerido.',
+        'barcode.unique' => 'El código de barras ya existe.',
         'price.required' => 'El precio es requerido.',
-        'price.numeric' => 'El precio debe ser un numero.',
+        'price.numeric' => 'El precio debe ser un número.',
         'price.min' => 'El precio no puede ser negativo.',
-        'category_id.required' => 'La categoria es requerida.',
+        'category_id.required' => 'La categoría es requerida.',
         'category_id.exists' => 'La categoría seleccionada no existe.',
         'image.required' => 'La imagen es requerida.',
         'image.image' => 'El archivo debe ser una imagen.',
         'image.mimes' => 'El formato de la imagen debe ser jpeg, jpg o png.',
         'image.max' => 'La imagen debe pesar menos de 1mb.',
-        'profit_percentage.required' => 'El porcentage de ganancia del producto es requerido.',
+        'profit_percentage.required' => 'El porcentaje de ganancia del producto es requerido.',
         'profit_percentage.numeric' => 'El porcentaje de ganancia debe ser numérico (sin símbolo %).',
         'profit_percentage.min' => 'El porcentaje de ganancia no puede ser negativo.',
     ];
 
-    public function mount($product_id) {
+    public function mount($product_id)
+    {
         $this->product = Product::where('id', $product_id)->first();
         if (!$this->product) {
             abort(404);
@@ -60,17 +60,29 @@ class EditProduct extends Component
 
     public function render()
     {
-        $categories =  Category::all();
-        $providers = Provider::all();
-        return view('livewire.products.edit-product', compact('categories', 'providers'));
+        $categories = Category::orderBy('name')->get();
+
+        $netCost = is_numeric($this->net_cost) ? (float) $this->net_cost : 0.0;
+        $pct = is_numeric($this->profit_percentage) && (float) $this->profit_percentage >= 0
+            ? (float) $this->profit_percentage
+            : 0.0;
+        $suggestedPrice = $netCost > 0 ? ceil((($netCost * $pct) / 100) + $netCost) : null;
+
+        $equivalentPackages = null;
+        if ($this->product->type == 'Paquete' && (int) $this->product->pieces_per_package > 0 && is_numeric($this->stock)) {
+            $equivalentPackages = (int) floor(max(0, (int) $this->stock) / (int) $this->product->pieces_per_package);
+        }
+
+        return view('livewire.products.edit-product', compact('categories', 'suggestedPrice', 'equivalentPackages'));
     }
 
-    public function update() {
+    public function update()
+    {
         $rules = [
-            'name' => 'required|unique:products,name,'.$this->product->id,
+            'name' => 'required|unique:products,name,' . $this->product->id,
             'description' => 'required',
             'stock' => 'required|integer|min:0',
-            'barcode' => 'required|unique:products,barcode,'.$this->product->id,
+            'barcode' => 'required|unique:products,barcode,' . $this->product->id,
             'price' => 'required|numeric|min:0',
             'category_id' => 'required|exists:categories,id',
             'profit_percentage' => 'required|numeric|min:0',
@@ -121,7 +133,7 @@ class EditProduct extends Component
             if (!is_string($this->image) && isset($this->image)) {
                 $file = $this->image;
                 $fileExtension = $file->getClientOriginalExtension();
-                $filename = date("Ymd-hisa.").$fileExtension;
+                $filename = date("Ymd-His-") . Str::random(6) . '.' . $fileExtension;
 
                 $this->image->storeAs('images_products/', $filename);
 
@@ -132,7 +144,7 @@ class EditProduct extends Component
                     }
                 }
 
-                $this->product->image = 'images_products/'.$filename;
+                $this->product->image = 'images_products/' . $filename;
             }
 
             $this->product->update();
@@ -160,7 +172,6 @@ class EditProduct extends Component
             DB::commit();
 
             return redirect('products');
-
         } catch (Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('error', $th->getMessage());
@@ -168,10 +179,8 @@ class EditProduct extends Component
                 'key' => "Error al editar un producto",
                 'component' => 'app\Http\Livewire\Products\EditProduct.php',
                 'function' => "update",
-                'error' => $th->getMessage(). ' - Linea ' .$th->getLine()
+                'error' => $th->getMessage() . ' - Linea ' . $th->getLine()
             ])->log("Error al editar un producto");
         }
-
     }
-
 }
